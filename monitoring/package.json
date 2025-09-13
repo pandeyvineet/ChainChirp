@@ -1,0 +1,51 @@
+{
+  "name": "@decentral-social/monitoring",
+  "version": "1.0.0",
+  "description": "Comprehensive monitoring and analytics system for the decentralized social platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix"
+  },
+  "keywords": [
+    "monitoring",
+    "analytics",
+    "blockchain",
+    "web3",
+    "dashboard",
+    "alerting",
+    "reporting"
+  ],
+  "author": "Decentralized Social Platform Team",
+  "license": "MIT",
+  "dependencies": {
+    "events": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "@types/jest": "^29.0.0",
+    "ts-jest": "^29.0.0",
+    "typescript": "^5.0.0"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/decentralized-social/platform"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

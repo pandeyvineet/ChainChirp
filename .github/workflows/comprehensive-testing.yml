@@ -1,0 +1,516 @@
+name: Comprehensive Testing Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Run nightly security scans
+    - cron: '0 2 * * *'
+
+env:
+  NODE_VERSION: '18'
+  FOUNDRY_PROFILE: ci
+
+jobs:
+  # Unit and Integration Tests
+  unit-tests:
+    name: Unit & Integration Tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        test-suite: [contracts, backend, frontend]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: Run contract tests
+        if: matrix.test-suite == 'contracts'
+        run: |
+          forge test --gas-report
+          npx hardhat test --network hardhat
+
+      - name: Run backend tests
+        if: matrix.test-suite == 'backend'
+        run: |
+          cd backend
+          npm run test:unit
+          npm run test:integration
+
+      - name: Run frontend tests
+        if: matrix.test-suite == 'frontend'
+        run: |
+          cd frontend
+          npm run test:unit
+          npm run test:integration
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ matrix.test-suite }}
+          path: |
+            coverage/
+            test-results/
+            reports/
+
+  # End-to-End Tests
+  e2e-tests:
+    name: End-to-End Tests
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: testdb
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      redis:
+        image: redis:7
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps
+
+      - name: Start local blockchain
+        run: |
+          npx hardhat node &
+          sleep 10
+
+      - name: Deploy contracts
+        run: |
+          npx hardhat run scripts/deploy/deploy-all.ts --network localhost
+
+      - name: Start backend services
+        run: |
+          cd backend
+          npm run build
+          npm start &
+          sleep 15
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/testdb
+          REDIS_URL: redis://localhost:6379
+
+      - name: Start frontend
+        run: |
+          cd frontend
+          npm run build
+          npm run preview &
+          sleep 10
+
+      - name: Run E2E tests
+        run: |
+          npx playwright test test/e2e/
+        env:
+          BASE_URL: http://localhost:4173
+          API_URL: http://localhost:8000
+
+      - name: Upload E2E results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: |
+            test-results/
+            playwright-report/
+
+  # Security Testing
+  security-tests:
+    name: Security Testing
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Slither analysis
+        uses: crytic/slither-action@v0.3.0
+        id: slither
+        with:
+          target: 'contracts/'
+          slither-config: 'slither.config.json'
+          fail-on: none
+
+      - name: Run Mythril analysis
+        run: |
+          pip install mythril
+          myth analyze contracts/core/*.sol --solv 0.8.19
+
+      - name: Run custom security tests
+        run: |
+          npx hardhat test test/security/penetration-tests.test.ts
+          npx hardhat run test/security/vulnerability-scanner.ts
+
+      - name: Run dependency audit
+        run: |
+          npm audit --audit-level high
+          cd backend && npm audit --audit-level high
+          cd ../frontend && npm audit --audit-level high
+
+      - name: Upload security results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-results
+          path: |
+            reports/security-scan-report.json
+            slither-report.json
+
+  # Load Testing
+  load-tests:
+    name: Load Testing
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    if: github.event_name == 'schedule' || contains(github.event.head_commit.message, '[load-test]')
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install k6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+
+      - name: Start test environment
+        run: |
+          npx hardhat node &
+          sleep 10
+          npx hardhat run scripts/deploy/deploy-all.ts --network localhost
+          cd backend && npm start &
+          sleep 15
+
+      - name: Run blockchain load tests
+        run: |
+          npx hardhat test test/load/blockchain-load.test.ts --network localhost
+
+      - name: Run application load tests
+        run: |
+          k6 run test/load/load-testing.ts
+        env:
+          BASE_URL: http://localhost:3000
+          API_URL: http://localhost:8000
+
+      - name: Upload load test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-test-results
+          path: |
+            reports/load-test-*.json
+            reports/performance-*.json
+
+  # Performance Benchmarks
+  performance-benchmarks:
+    name: Performance Benchmarks
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run performance benchmarks
+        run: |
+          npx hardhat test test/performance/benchmarks.test.ts
+
+      - name: Compare with baseline
+        run: |
+          node scripts/compare-benchmarks.js
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: |
+            reports/benchmark-*.json
+            reports/performance-comparison.json
+
+  # Code Quality and Coverage
+  code-quality:
+    name: Code Quality & Coverage
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: Run ESLint
+        run: |
+          npm run lint
+          cd backend && npm run lint
+          cd ../frontend && npm run lint
+
+      - name: Run Prettier check
+        run: |
+          npm run format:check
+          cd backend && npm run format:check
+          cd ../frontend && npm run format:check
+
+      - name: Generate coverage reports
+        run: |
+          npm run coverage
+          cd backend && npm run coverage
+          cd ../frontend && npm run coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          files: |
+            coverage/lcov.info
+            backend/coverage/lcov.info
+            frontend/coverage/lcov.info
+          fail_ci_if_error: true
+
+  # Gas Analysis
+  gas-analysis:
+    name: Gas Usage Analysis
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run gas analysis
+        run: |
+          forge test --gas-report > gas-report.txt
+          npx hardhat test --reporter gas
+
+      - name: Compare gas usage
+        run: |
+          node scripts/analyze-gas-usage.js
+
+      - name: Upload gas analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: gas-analysis
+          path: |
+            gas-report.txt
+            reports/gas-analysis.json
+
+  # Deployment Testing
+  deployment-tests:
+    name: Deployment Testing
+    runs-on: ubuntu-latest
+    needs: [unit-tests, security-tests]
+    if: github.ref == 'refs/heads/main'
+    
+    strategy:
+      matrix:
+        network: [polygon-mumbai, arbitrum-goerli]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test deployment scripts
+        run: |
+          npx hardhat run scripts/deploy/test-deployment.ts --network ${{ matrix.network }}
+        env:
+          PRIVATE_KEY: ${{ secrets.TEST_PRIVATE_KEY }}
+          INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+
+      - name: Verify deployed contracts
+        run: |
+          npx hardhat run scripts/deploy/tests/deployment-verification.ts --network ${{ matrix.network }}
+
+  # Generate Final Report
+  generate-report:
+    name: Generate Test Report
+    runs-on: ubuntu-latest
+    needs: [unit-tests, e2e-tests, security-tests, performance-benchmarks, code-quality]
+    if: always()
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts/
+
+      - name: Generate comprehensive report
+        run: |
+          node scripts/generate-test-report.js
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload final report
+        uses: actions/upload-artifact@v4
+        with:
+          name: comprehensive-test-report
+          path: |
+            reports/comprehensive-test-report.html
+            reports/comprehensive-test-report.json
+
+      - name: Comment PR with results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('reports/comprehensive-test-report.json', 'utf8'));
+            
+            const comment = `
+            ## 🧪 Comprehensive Test Results
+            
+            ### Summary
+            - **Unit Tests**: ${report.unitTests.passed}/${report.unitTests.total} passed
+            - **E2E Tests**: ${report.e2eTests.passed}/${report.e2eTests.total} passed
+            - **Security Tests**: ${report.securityTests.vulnerabilities} vulnerabilities found
+            - **Performance**: ${report.performance.benchmarksPassed}/${report.performance.totalBenchmarks} benchmarks passed
+            - **Coverage**: ${report.coverage.overall}%
+            
+            ### Performance Benchmarks
+            ${report.performance.results.map(r => `- ${r.operation}: ${r.averageTime}ms (target: ${r.target}ms) ${r.passed ? '✅' : '❌'}`).join('\n')}
+            
+            ### Security Analysis
+            ${report.security.summary}
+            
+            [View Full Report](${report.reportUrl})
+            `;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+  # Notify on Failure
+  notify-failure:
+    name: Notify on Failure
+    runs-on: ubuntu-latest
+    needs: [unit-tests, e2e-tests, security-tests, performance-benchmarks]
+    if: failure()
+    
+    steps:
+      - name: Send Slack notification
+        uses: 8398a7/action-slack@v3
+        with:
+          status: failure
+          text: 'Comprehensive testing pipeline failed! Check the logs for details.'
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

@@ -1,0 +1,392 @@
+import { ethers } from 'ethers';
+import { ICrossDAppIntegration } from '../interfaces/ICrossDAppIntegration';
+import {
+  DAppInfo,
+  DAppCategory,
+  TokenUtility,
+  CompatibilityCheck,
+  MintParameters
+} from '../types/crossDApp.simple';
+
+export class CrossDAppIntegrationService implements ICrossDAppIntegration {
+  private provider: ethers.Provider;
+  private crossDAppContract: ethers.Contract;
+  private platformTokenContract: ethers.Contract;
+  private signer?: ethers.Signer;
+
+  // Cache for DApp information
+  private dappCache = new Map<string, DAppInfo>();
+  private cacheExpiry = new Map<string, number>();
+  private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+  constructor(
+    provider: ethers.Provider,
+    crossDAppContractAddress: string,
+    platformTokenAddress: string,
+    crossDAppABI: any[],
+    platformTokenABI: any[],
+    signer?: ethers.Signer
+  ) {
+    this.provider = provider;
+    this.signer = signer;
+    
+    this.crossDAppContract = new ethers.Contract(
+      crossDAppContractAddress,
+      crossDAppABI,
+      signer || provider
+    );
+    
+    this.platformTokenContract = new ethers.Contract(
+      platformTokenAddress,
+      platformTokenABI,
+      signer || provider
+    );
+  }
+
+  // DAO Voting Integration
+  async getVotingPower(userAddress: string, dappAddress: string): Promise<bigint> {
+    try {
+      await this.validateDAppCompatibility(dappAddress, TokenUtility.VOTING);
+      
+      const votingPower = await this.crossDAppContract.getVotingPower(userAddress, dappAddress);
+      return BigInt(votingPower.toString());
+    } catch (error: any) {
+      throw new Error(`Failed to get voting power: ${error.message}`);
+    }
+  }
+
+  async castVote(proposalId: string, vote: number, dappAddress: string): Promise<string> {
+    if (!this.signer) {
+      throw new Error('Signer required for voting');
+    }
+
+    try {
+      await this.validateDAppCompatibility(dappAddress, TokenUtility.VOTING);
+      
+      if (vote < 0 || vote > 2) {
+        throw new Error('Invalid vote option');
+      }
+
+      const tx = await this.crossDAppContract.castVote(dappAddress, proposalId, vote);
+      await tx.wait();
+
+      return tx.hash;
+    } catch (error: any) {
+      throw new Error(`Failed to cast vote: ${error.message}`);
+    }
+  }
+
+  // NFT Minting Integration
+  async mintWithPlatformTokens(
+    nftContract: string,
+    tokenAmount: bigint,
+    mintParams: MintParameters
+  ): Promise<string> {
+    if (!this.signer) {
+      throw new Error('Signer required for minting');
+    }
+
+    try {
+      // Check if user has enough tokens
+      const userAddress = await this.signer.getAddress();
+      const balance = await this.platformTokenContract.balanceOf(userAddress);
+      
+      if (BigInt(balance.toString()) < tokenAmount) {
+        throw new Error('Insufficient platform token balance');
+      }
+
+      // Approve tokens if needed
+      const allowance = await this.platformTokenContract.allowance(
+        userAddress,
+        this.crossDAppContract.target
+      );
+      
+      if (BigInt(allowance.toString()) < tokenAmount) {
+        const approveTx = await this.platformTokenContract.approve(
+          this.crossDAppContract.target,
+          tokenAmount.toString()
+        );
+        await approveTx.wait();
+      }
+
+      // Mint NFT
+      const mintData = ethers.AbiCoder.defaultAbiCoder().encode(
+        ['address', 'string'],
+        [mintParams.to, mintParams.tokenURI || '']
+      );
+
+      const tx = await this.crossDAppContract.mintWithPlatformTokens(
+        nftContract,
+        mintParams.to,
+        mintData
+      );
+      
+      await tx.wait();
+      return tx.hash;
+    } catch (error: any) {
+      throw new Error(`Failed to mint NFT: ${error.message}`);
+    }
+  }
+
+  // Gaming Integration
+  async getGameCurrency(gameContract: string, userAddress: string): Promise<bigint> {
+    try {
+      // This would typically call the game contract to get user's game token balance
+      const gameContractInstance = new ethers.Contract(
+        gameContract,
+        ['function balanceOf(address) view returns (uint256)'],
+        this.provider
+      );
+      
+      const balance = await gameContractInstance.balanceOf(userAddress);
+      return BigInt(balance.toString());
+    } catch (error: any) {
+      throw new Error(`Failed to get game currency: ${error.message}`);
+    }
+  }
+
+  async transferToGame(gameContract: string, amount: bigint): Promise<string> {
+    if (!this.signer) {
+      throw new Error('Signer required for game transfer');
+    }
+
+    try {
+      await this.validateDAppCompatibility(gameContract, TokenUtility.PAYMENT);
+
+      const userAddress = await this.signer.getAddress();
+      const balance = await this.platformTokenContract.balanceOf(userAddress);
+      
+      if (BigInt(balance.toString()) < amount) {
+        throw new Error('Insufficient platform token balance');
+      }
+
+      // Approve tokens
+      const allowance = await this.platformTokenContract.allowance(
+        userAddress,
+        this.crossDAppContract.target
+      );
+      
+      if (BigInt(allowance.toString()) < amount) {
+        const approveTx = await this.platformTokenContract.approve(
+          this.crossDAppContract.target,
+          amount.toString()
+        );
+        await approveTx.wait();
+      }
+
+      const tx = await this.crossDAppContract.transferToGame(gameContract, amount.toString());
+      await tx.wait();
+
+      return tx.hash;
+    } catch (error: any) {
+      throw new Error(`Failed to transfer to game: ${error.message}`);
+    }
+  }
+
+  // Marketplace Integration
+  async purchaseWithPlatformTokens(
+    marketplaceContract: string,
+    itemId: string,
+    amount: bigint
+  ): Promise<string> {
+    if (!this.signer) {
+      throw new Error('Signer required for marketplace purchase');
+    }
+
+    try {
+      await this.validateDAppCompatibility(marketplaceContract, TokenUtility.PAYMENT);
+
+      const userAddress = await this.signer.getAddress();
+      const balance = await this.platformTokenContract.balanceOf(userAddress);
+      
+      if (BigInt(balance.toString()) < amount) {
+        throw new Error('Insufficient platform token balance');
+      }
+
+      // Approve tokens
+      const allowance = await this.platformTokenContract.allowance(
+        userAddress,
+        this.crossDAppContract.target
+      );
+      
+      if (BigInt(allowance.toString()) < amount) {
+        const approveTx = await this.platformTokenContract.approve(
+          this.crossDAppContract.target,
+          amount.toString()
+        );
+        await approveTx.wait();
+      }
+
+      const purchaseData = ethers.AbiCoder.defaultAbiCoder().encode(['uint256'], [itemId]);
+      
+      const tx = await this.crossDAppContract.purchaseWithPlatformTokens(
+        marketplaceContract,
+        itemId,
+        amount.toString(),
+        purchaseData
+      );
+      
+      await tx.wait();
+      return tx.hash;
+    } catch (error: any) {
+      throw new Error(`Failed to purchase from marketplace: ${error.message}`);
+    }
+  }
+
+  // Cross-application compatibility
+  async registerDApp(dappInfo: DAppInfo): Promise<void> {
+    if (!this.signer) {
+      throw new Error('Signer required for DApp registration');
+    }
+
+    try {
+      const utilities = Object.values(TokenUtility).filter(utility => 
+        dappInfo.tokenUtilities.includes(utility)
+      ).map(utility => Object.values(TokenUtility).indexOf(utility));
+
+      const tx = await this.crossDAppContract.registerDApp(
+        dappInfo.contractAddress,
+        dappInfo.name,
+        Object.values(DAppCategory).indexOf(dappInfo.category),
+        utilities,
+        dappInfo.integrationVersion
+      );
+      
+      await tx.wait();
+
+      // Update cache
+      this.dappCache.set(dappInfo.contractAddress, dappInfo);
+      this.cacheExpiry.set(dappInfo.contractAddress, Date.now() + this.CACHE_DURATION);
+    } catch (error: any) {
+      throw new Error(`Failed to register DApp: ${error.message}`);
+    }
+  }
+
+  async getCompatibleDApps(): Promise<DAppInfo[]> {
+    try {
+      const dappAddresses = await this.crossDAppContract.getCompatibleDApps();
+      const dapps: DAppInfo[] = [];
+
+      for (const address of dappAddresses) {
+        const dappInfo = await this.getDAppInfo(address);
+        if (dappInfo) {
+          dapps.push(dappInfo);
+        }
+      }
+
+      return dapps;
+    } catch (error: any) {
+      throw new Error(`Failed to get compatible DApps: ${error.message}`);
+    }
+  }
+
+  async validateTokenCompatibility(dappAddress: string): Promise<CompatibilityCheck> {
+    try {
+      const isCompatible = await this.crossDAppContract.validateTokenCompatibility(dappAddress);
+      const dappInfo = await this.getDAppInfo(dappAddress);
+      
+      return {
+        dappAddress,
+        isCompatible,
+        supportedUtilities: dappInfo?.tokenUtilities || [],
+        integrationVersion: dappInfo?.integrationVersion || '',
+        lastValidated: new Date(),
+        issues: isCompatible ? [] : ['DApp not registered or inactive'],
+        recommendations: isCompatible ? [] : ['Register DApp with valid utilities']
+      };
+    } catch (error: any) {
+      return {
+        dappAddress,
+        isCompatible: false,
+        supportedUtilities: [],
+        integrationVersion: '',
+        lastValidated: new Date(),
+        issues: [`Validation failed: ${error.message}`],
+        recommendations: ['Check DApp address and network connectivity']
+      };
+    }
+  }
+
+  // Transaction tracking
+  async getTransactionHistory(_userAddress: string): Promise<any[]> {
+    try {
+      // This would typically query events from the contract
+      // For now, return empty array as placeholder
+      return [];
+    } catch (error: any) {
+      throw new Error(`Failed to get transaction history: ${error.message}`);
+    }
+  }
+
+  async getTransactionStatus(transactionHash: string): Promise<string> {
+    try {
+      const receipt = await this.provider.getTransactionReceipt(transactionHash);
+      
+      if (!receipt) {
+        return 'pending';
+      }
+      
+      return receipt.status === 1 ? 'confirmed' : 'failed';
+    } catch (error: any) {
+      throw new Error(`Failed to get transaction status: ${error.message}`);
+    }
+  }
+
+  // Helper methods
+  private async getDAppInfo(dappAddress: string): Promise<DAppInfo | null> {
+    // Check cache first
+    const cached = this.dappCache.get(dappAddress);
+    const expiry = this.cacheExpiry.get(dappAddress);
+    
+    if (cached && expiry && Date.now() < expiry) {
+      return cached;
+    }
+
+    try {
+      const dappInfo = await this.crossDAppContract.getDAppInfo(dappAddress);
+      
+      if (!dappInfo.isActive) {
+        return null;
+      }
+
+      const result: DAppInfo = {
+        contractAddress: dappInfo.contractAddress,
+        name: dappInfo.name,
+        category: Object.values(DAppCategory)[dappInfo.category] as DAppCategory,
+        tokenUtilities: dappInfo.utilities.map((u: number) => 
+          Object.values(TokenUtility)[u] as TokenUtility
+        ),
+        integrationVersion: dappInfo.integrationVersion,
+        isActive: dappInfo.isActive,
+        registrationTime: new Date(Number(dappInfo.registrationTime) * 1000),
+        registrant: dappInfo.registrant
+      };
+
+      // Update cache
+      this.dappCache.set(dappAddress, result);
+      this.cacheExpiry.set(dappAddress, Date.now() + this.CACHE_DURATION);
+
+      return result;
+    } catch (error) {
+      console.error(`Failed to get DApp info for ${dappAddress}:`, error);
+      return null;
+    }
+  }
+
+  private async validateDAppCompatibility(dappAddress: string, utility: TokenUtility): Promise<void> {
+    const isValid = await this.crossDAppContract.validateIntegration(
+      dappAddress,
+      Object.values(TokenUtility).indexOf(utility)
+    );
+    
+    if (!isValid) {
+      throw new Error(`DApp ${dappAddress} does not support ${utility} utility`);
+    }
+  }
+
+  // Cleanup method
+  clearCache(): void {
+    this.dappCache.clear();
+    this.cacheExpiry.clear();
+  }
+}

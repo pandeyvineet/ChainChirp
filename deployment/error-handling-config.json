@@ -1,0 +1,261 @@
+{
+  "environments": {
+    "development": {
+      "errorHandling": {
+        "maxRetries": 3,
+        "retryDelayMs": 1000,
+        "backoffMultiplier": 2,
+        "healthCheckIntervalMs": 60000,
+        "circuitBreakerThreshold": 10,
+        "circuitBreakerTimeoutMs": 300000
+      },
+      "systemHealth": {
+        "checkIntervalMs": 60000,
+        "timeoutMs": 10000,
+        "retryAttempts": 3,
+        "uptimeWindowHours": 24
+      },
+      "fallback": {
+        "enableCaching": true,
+        "cacheExpiryMs": 300000,
+        "maxCacheSize": 1000,
+        "fallbackChains": [137, 56, 42161],
+        "offlineModeEnabled": true
+      },
+      "monitoring": {
+        "enabled": false,
+        "alerting": false,
+        "logLevel": "debug"
+      }
+    },
+    "staging": {
+      "errorHandling": {
+        "maxRetries": 3,
+        "retryDelayMs": 2000,
+        "backoffMultiplier": 2,
+        "healthCheckIntervalMs": 30000,
+        "circuitBreakerThreshold": 5,
+        "circuitBreakerTimeoutMs": 180000
+      },
+      "systemHealth": {
+        "checkIntervalMs": 30000,
+        "timeoutMs": 8000,
+        "retryAttempts": 3,
+        "uptimeWindowHours": 24
+      },
+      "fallback": {
+        "enableCaching": true,
+        "cacheExpiryMs": 600000,
+        "maxCacheSize": 5000,
+        "fallbackChains": [137, 56, 42161],
+        "offlineModeEnabled": true
+      },
+      "monitoring": {
+        "enabled": true,
+        "alerting": false,
+        "logLevel": "info"
+      }
+    },
+    "production": {
+      "errorHandling": {
+        "maxRetries": 5,
+        "retryDelayMs": 3000,
+        "backoffMultiplier": 2,
+        "healthCheckIntervalMs": 15000,
+        "circuitBreakerThreshold": 3,
+        "circuitBreakerTimeoutMs": 120000
+      },
+      "systemHealth": {
+        "checkIntervalMs": 15000,
+        "timeoutMs": 5000,
+        "retryAttempts": 5,
+        "uptimeWindowHours": 168
+      },
+      "fallback": {
+        "enableCaching": true,
+        "cacheExpiryMs": 1800000,
+        "maxCacheSize": 10000,
+        "fallbackChains": [137, 56, 42161],
+        "offlineModeEnabled": true
+      },
+      "monitoring": {
+        "enabled": true,
+        "alerting": true,
+        "logLevel": "warn"
+      }
+    }
+  },
+  "chains": {
+    "1": {
+      "name": "Ethereum",
+      "rpcUrls": [
+        "https://mainnet.infura.io/v3/${INFURA_KEY}",
+        "https://eth-mainnet.alchemyapi.io/v2/${ALCHEMY_KEY}",
+        "https://cloudflare-eth.com"
+      ],
+      "healthCheckEndpoint": "/api/health/chains/1",
+      "fallbackPriority": 1
+    },
+    "137": {
+      "name": "Polygon",
+      "rpcUrls": [
+        "https://polygon-mainnet.infura.io/v3/${INFURA_KEY}",
+        "https://polygon-rpc.com",
+        "https://rpc-mainnet.matic.network"
+      ],
+      "healthCheckEndpoint": "/api/health/chains/137",
+      "fallbackPriority": 2
+    },
+    "56": {
+      "name": "BSC",
+      "rpcUrls": [
+        "https://bsc-dataseed.binance.org",
+        "https://bsc-dataseed1.defibit.io",
+        "https://bsc-dataseed1.ninicoin.io"
+      ],
+      "healthCheckEndpoint": "/api/health/chains/56",
+      "fallbackPriority": 3
+    },
+    "42161": {
+      "name": "Arbitrum",
+      "rpcUrls": [
+        "https://arbitrum-mainnet.infura.io/v3/${INFURA_KEY}",
+        "https://arb1.arbitrum.io/rpc"
+      ],
+      "healthCheckEndpoint": "/api/health/chains/42161",
+      "fallbackPriority": 4
+    }
+  },
+  "services": {
+    "content-aggregator": {
+      "healthCheckEndpoint": "/api/health/content-aggregator",
+      "dependencies": ["ethereum", "polygon", "bsc"],
+      "fallbackStrategy": "cache-first",
+      "criticalService": false
+    },
+    "bridge-manager": {
+      "healthCheckEndpoint": "/api/health/bridge-manager",
+      "dependencies": ["chainlink-ccip", "portal-bridge"],
+      "fallbackStrategy": "alternative-bridge",
+      "criticalService": true
+    },
+    "reward-distributor": {
+      "healthCheckEndpoint": "/api/health/reward-distributor",
+      "dependencies": ["polygon"],
+      "fallbackStrategy": "cache-only",
+      "criticalService": true
+    },
+    "marketplace": {
+      "healthCheckEndpoint": "/api/health/marketplace",
+      "dependencies": ["polygon", "ipfs"],
+      "fallbackStrategy": "read-only",
+      "criticalService": false
+    },
+    "staking": {
+      "healthCheckEndpoint": "/api/health/staking",
+      "dependencies": ["polygon"],
+      "fallbackStrategy": "cache-only",
+      "criticalService": true
+    },
+    "authentication": {
+      "healthCheckEndpoint": "/api/health/authentication",
+      "dependencies": [],
+      "fallbackStrategy": "local-cache",
+      "criticalService": true
+    }
+  },
+  "alerting": {
+    "channels": {
+      "slack": {
+        "enabled": true,
+        "webhookUrl": "${SLACK_WEBHOOK_URL}",
+        "severityThreshold": "major"
+      },
+      "email": {
+        "enabled": true,
+        "recipients": ["${ALERT_EMAIL}"],
+        "severityThreshold": "critical"
+      },
+      "discord": {
+        "enabled": false,
+        "webhookUrl": "${DISCORD_WEBHOOK_URL}",
+        "severityThreshold": "minor"
+      }
+    },
+    "rules": [
+      {
+        "name": "High Error Rate",
+        "condition": "error_rate > 5%",
+        "severity": "critical",
+        "channels": ["slack", "email"],
+        "cooldownMinutes": 15
+      },
+      {
+        "name": "Chain Unavailable",
+        "condition": "chain_status != 'operational'",
+        "severity": "major",
+        "channels": ["slack"],
+        "cooldownMinutes": 5
+      },
+      {
+        "name": "Service Degraded",
+        "condition": "service_uptime < 99%",
+        "severity": "minor",
+        "channels": ["slack"],
+        "cooldownMinutes": 30
+      },
+      {
+        "name": "Circuit Breaker Open",
+        "condition": "circuit_breaker_state == 'open'",
+        "severity": "major",
+        "channels": ["slack", "email"],
+        "cooldownMinutes": 10
+      },
+      {
+        "name": "Fallback Mode Activated",
+        "condition": "fallback_mode != 'none'",
+        "severity": "minor",
+        "channels": ["slack"],
+        "cooldownMinutes": 60
+      }
+    ]
+  },
+  "metrics": {
+    "collection": {
+      "enabled": true,
+      "intervalMs": 30000,
+      "retention": {
+        "raw": "24h",
+        "aggregated": "30d",
+        "summary": "1y"
+      }
+    },
+    "thresholds": {
+      "errorRate": {
+        "warning": 1,
+        "critical": 5
+      },
+      "responseTime": {
+        "warning": 1000,
+        "critical": 5000
+      },
+      "uptime": {
+        "warning": 99.5,
+        "critical": 99.0
+      }
+    }
+  },
+  "recovery": {
+    "autoRecovery": {
+      "enabled": true,
+      "maxAttempts": 3,
+      "backoffMultiplier": 2,
+      "initialDelayMs": 5000
+    },
+    "manualRecovery": {
+      "enabled": true,
+      "requireApproval": true,
+      "approvers": ["${ADMIN_EMAIL}"]
+    }
+  }
+}

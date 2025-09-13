@@ -1,0 +1,53 @@
+{
+  "network": "localhost",
+  "chainId": 31337,
+  "verify": false,
+  "saveDeployments": true,
+  "upgradeableProxies": false,
+  "gasPrice": "20000000000",
+  "gasLimit": 8000000,
+  "contracts": {
+    "platformToken": {
+      "name": "SocialPlatformTokenLocal",
+      "symbol": "SPTL",
+      "initialSupply": "1000000000000000000000000000",
+      "upgradeable": false
+    },
+    "contentNFT": {
+      "name": "SocialContentNFTLocal",
+      "symbol": "SCNL",
+      "baseTokenURI": "http://localhost:3001/metadata/",
+      "upgradeable": false
+    },
+    "governance": {
+      "votingDelay": 1,
+      "votingPeriod": 50,
+      "proposalThreshold": "1000000000000000000000",
+      "timelockDelay": 60
+    },
+    "marketplace": {
+      "platformFeePercentage": 250
+    },
+    "bridge": {
+      "chainlinkRouter": "0x0000000000000000000000000000000000000000",
+      "supportedChains": []
+    }
+  },
+  "monitoring": {
+    "enabled": false,
+    "alerting": {
+      "email": "",
+      "slack": ""
+    },
+    "metrics": {
+      "gasUsage": false,
+      "transactionVolume": false,
+      "errorRates": false
+    }
+  },
+  "security": {
+    "multisig": "0x0000000000000000000000000000000000000000",
+    "pauseGuardian": "0x0000000000000000000000000000000000000000",
+    "emergencyContacts": []
+  }
+}

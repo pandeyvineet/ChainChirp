@@ -1,0 +1,55 @@
+{
+  "network": "mainnet",
+  "chainId": 1,
+  "verify": true,
+  "saveDeployments": true,
+  "upgradeableProxies": true,
+  "gasPrice": "20000000000",
+  "gasLimit": 8000000,
+  "contracts": {
+    "platformToken": {
+      "name": "SocialPlatformToken",
+      "symbol": "SPT",
+      "initialSupply": "1000000000000000000000000000",
+      "upgradeable": true
+    },
+    "contentNFT": {
+      "name": "SocialContentNFT",
+      "symbol": "SCN",
+      "baseTokenURI": "https://api.socialplatform.com/metadata/",
+      "upgradeable": true
+    },
+    "governance": {
+      "votingDelay": 13091,
+      "votingPeriod": 45818,
+      "proposalThreshold": "100000000000000000000000",
+      "timelockDelay": 172800
+    },
+    "marketplace": {
+      "platformFeePercentage": 250
+    },
+    "bridge": {
+      "chainlinkRouter": "0x80226fc0Ee2b096224EeAc085Bb9a8cba1146f7D",
+      "supportedChains": [137, 42161, 56]
+    }
+  },
+  "monitoring": {
+    "enabled": true,
+    "alerting": {
+      "email": "alerts@socialplatform.com",
+      "slack": "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+    },
+    "metrics": {
+      "gasUsage": true,
+      "transactionVolume": true,
+      "errorRates": true
+    }
+  },
+  "security": {
+    "multisig": "0x0000000000000000000000000000000000000000",
+    "pauseGuardian": "0x0000000000000000000000000000000000000000",
+    "emergencyContacts": [
+      "security@socialplatform.com"
+    ]
+  }
+}
