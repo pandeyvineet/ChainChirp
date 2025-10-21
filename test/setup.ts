@@ -25,7 +25,7 @@ export const TEST_CONFIG = {
   // Contract deployment configuration
   contracts: {
     gasLimit: 8000000,
-    gasPrice: ethers.utils.parseUnits('20', 'gwei')
+    gasPrice: ethers.parseUnits('20', 'gwei')
   },
   
   // Test timeouts
@@ -81,7 +81,7 @@ export class TestUtils {
   static async deployContract(contractName: string, ...args: any[]) {
     const ContractFactory = await ethers.getContractFactory(contractName);
     const contract = await ContractFactory.deploy(...args);
-    await contract.deployed();
+    await contract.waitForDeployment();
     return contract;
   }
   
@@ -103,7 +103,7 @@ export class TestUtils {
   
   static async measureGasUsage(transaction: any) {
     const receipt = await transaction.wait();
-    return receipt.gasUsed.toNumber();
+    return receipt.gasUsed;
   }
   
   static async measureExecutionTime(fn: () => Promise<any>) {
@@ -118,7 +118,7 @@ export class TestUtils {
   }
   
   static generateRandomBytes32() {
-    return ethers.utils.hexlify(ethers.utils.randomBytes(32));
+    return ethers.hexlify(ethers.randomBytes(32));
   }
 }
 

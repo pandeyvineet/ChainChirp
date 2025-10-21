@@ -19,7 +19,7 @@ describe("CCIPReceiver", function () {
     let user2: SignerWithAddress;
     let router: SignerWithAddress;
 
-    const CCIP_ADMIN_ROLE = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("CCIP_ADMIN_ROLE"));
+    const CCIP_ADMIN_ROLE = ethers.keccak256(ethers.toUtf8Bytes("CCIP_ADMIN_ROLE"));
     const sourceChainSelector = 5009297550715157269n; // Ethereum selector
     const allowlistedSender = "0x1234567890123456789012345678901234567890";
 
@@ -38,7 +38,7 @@ describe("CCIPReceiver", function () {
         const BridgeManager = await ethers.getContractFactory("BridgeManager");
         bridgeManager = await BridgeManager.deploy(
             mockCCIPRouter.address,
-            ethers.constants.AddressZero // Portal bridge not needed for this test
+            ethers.ZeroAddress // Portal bridge not needed for this test
         );
 
         // Deploy CCIP receiver
@@ -51,12 +51,12 @@ describe("CCIPReceiver", function () {
         // Setup allowlists
         await ccipReceiver.allowlistSourceChain(sourceChainSelector, true);
         await ccipReceiver.allowlistSender(
-            ethers.utils.defaultAbiCoder.encode(["address"], [allowlistedSender]),
+            ethers.AbiCoder.defaultAbiCoder().encode(["address"], [allowlistedSender]),
             true
         );
 
         // Mint tokens to the receiver for testing
-        await platformToken.mint(ccipReceiver.address, ethers.utils.parseEther("1000"));
+        await platformToken.mint(ccipReceiver.address, ethers.parseEther("1000"));
     });
 
     describe("Deployment", function () {
@@ -71,16 +71,16 @@ describe("CCIPReceiver", function () {
     describe("Access Control", function () {
         it("Should only allow router to call ccipReceive", async function () {
             const message = {
-                messageId: ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test")),
+                messageId: ethers.keccak256(ethers.toUtf8Bytes("test")),
                 sourceChainSelector: sourceChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [allowlistedSender]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [allowlistedSender]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
-                    [ethers.utils.keccak256(ethers.utils.toUtf8Bytes("operation")), user1.address]
+                    [ethers.keccak256(ethers.toUtf8Bytes("operation")), user1.address]
                 ),
                 destTokenAmounts: [{
                     token: platformToken.address,
-                    amount: ethers.utils.parseEther("10")
+                    amount: ethers.parseEther("10")
                 }]
             };
 
@@ -93,16 +93,16 @@ describe("CCIPReceiver", function () {
             const unauthorizedChainSelector = 1234567890n;
             
             const message = {
-                messageId: ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test")),
+                messageId: ethers.keccak256(ethers.toUtf8Bytes("test")),
                 sourceChainSelector: unauthorizedChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [allowlistedSender]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [allowlistedSender]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
-                    [ethers.utils.keccak256(ethers.utils.toUtf8Bytes("operation")), user1.address]
+                    [ethers.keccak256(ethers.toUtf8Bytes("operation")), user1.address]
                 ),
                 destTokenAmounts: [{
                     token: platformToken.address,
-                    amount: ethers.utils.parseEther("10")
+                    amount: ethers.parseEther("10")
                 }]
             };
 
@@ -113,7 +113,7 @@ describe("CCIPReceiver", function () {
             // Fund the router account
             await owner.sendTransaction({
                 to: mockCCIPRouter.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             await expect(
@@ -127,16 +127,16 @@ describe("CCIPReceiver", function () {
             const unauthorizedSender = "0x9876543210987654321098765432109876543210";
             
             const message = {
-                messageId: ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test")),
+                messageId: ethers.keccak256(ethers.toUtf8Bytes("test")),
                 sourceChainSelector: sourceChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [unauthorizedSender]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [unauthorizedSender]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
-                    [ethers.utils.keccak256(ethers.utils.toUtf8Bytes("operation")), user1.address]
+                    [ethers.keccak256(ethers.toUtf8Bytes("operation")), user1.address]
                 ),
                 destTokenAmounts: [{
                     token: platformToken.address,
-                    amount: ethers.utils.parseEther("10")
+                    amount: ethers.parseEther("10")
                 }]
             };
 
@@ -147,7 +147,7 @@ describe("CCIPReceiver", function () {
             // Fund the router account
             await owner.sendTransaction({
                 to: mockCCIPRouter.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             await expect(
@@ -160,15 +160,15 @@ describe("CCIPReceiver", function () {
 
     describe("Message Processing", function () {
         it("Should process valid CCIP message successfully", async function () {
-            const operationId = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("operation123"));
+            const operationId = ethers.keccak256(ethers.toUtf8Bytes("operation123"));
             const recipient = user1.address;
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
 
             const message = {
-                messageId: ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test")),
+                messageId: ethers.keccak256(ethers.toUtf8Bytes("test")),
                 sourceChainSelector: sourceChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [allowlistedSender]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [allowlistedSender]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
                     [operationId, recipient]
                 ),
@@ -187,7 +187,7 @@ describe("CCIPReceiver", function () {
             // Fund the router account
             await owner.sendTransaction({
                 to: mockCCIPRouter.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             const tx = await ccipReceiver.connect(routerSigner).ccipReceive(message);
@@ -209,21 +209,21 @@ describe("CCIPReceiver", function () {
         });
 
         it("Should handle multiple token transfers in one message", async function () {
-            const operationId = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("operation123"));
+            const operationId = ethers.keccak256(ethers.toUtf8Bytes("operation123"));
             const recipient = user1.address;
-            const amount1 = ethers.utils.parseEther("10");
-            const amount2 = ethers.utils.parseEther("5");
+            const amount1 = ethers.parseEther("10");
+            const amount2 = ethers.parseEther("5");
 
             // Deploy second token for testing
             const PlatformToken2 = await ethers.getContractFactory("PlatformToken");
             const platformToken2 = await PlatformToken2.deploy();
-            await platformToken2.mint(ccipReceiver.address, ethers.utils.parseEther("1000"));
+            await platformToken2.mint(ccipReceiver.address, ethers.parseEther("1000"));
 
             const message = {
-                messageId: ethers.utils.keccak256(ethers.utils.toUtf8Bytes("test")),
+                messageId: ethers.keccak256(ethers.toUtf8Bytes("test")),
                 sourceChainSelector: sourceChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [allowlistedSender]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [allowlistedSender]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
                     [operationId, recipient]
                 ),
@@ -249,7 +249,7 @@ describe("CCIPReceiver", function () {
             // Fund the router account
             await owner.sendTransaction({
                 to: mockCCIPRouter.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             await ccipReceiver.connect(routerSigner).ccipReceive(message);
@@ -281,7 +281,7 @@ describe("CCIPReceiver", function () {
         });
 
         it("Should allow admin to configure senders", async function () {
-            const newSender = ethers.utils.defaultAbiCoder.encode(
+            const newSender = ethers.AbiCoder.defaultAbiCoder().encode(
                 ["address"], 
                 ["0x9876543210987654321098765432109876543210"]
             );
@@ -325,14 +325,14 @@ describe("CCIPReceiver", function () {
             // Send some ETH to the contract
             await owner.sendTransaction({
                 to: ccipReceiver.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             const initialBalance = await owner.getBalance();
             const contractBalance = await ethers.provider.getBalance(ccipReceiver.address);
 
             await ccipReceiver.emergencyWithdraw(
-                ethers.constants.AddressZero,
+                ethers.ZeroAddress,
                 contractBalance,
                 owner.address
             );
@@ -362,7 +362,7 @@ describe("CCIPReceiver", function () {
             await expect(
                 ccipReceiver.connect(user1).emergencyWithdraw(
                     platformToken.address,
-                    ethers.utils.parseEther("100"),
+                    ethers.parseEther("100"),
                     user1.address
                 )
             ).to.be.revertedWith("AccessControl:");
@@ -379,7 +379,7 @@ describe("CCIPReceiver", function () {
         });
 
         it("Should emit SenderConfigured event", async function () {
-            const sender = ethers.utils.defaultAbiCoder.encode(
+            const sender = ethers.AbiCoder.defaultAbiCoder().encode(
                 ["address"], 
                 ["0x9876543210987654321098765432109876543210"]
             );

@@ -1,5 +1,4 @@
 import { ethers, Contract } from 'ethers';
-const { BigNumber } = ethers;
 import { ICrossDAppIntegration } from '../interfaces/ICrossDAppIntegration';
 import {
   DAppInfo,
@@ -20,7 +19,7 @@ import {
 } from '../types/crossDApp';
 
 export class CrossDAppIntegrationService implements ICrossDAppIntegration {
-  private provider: ethers.providers.Provider;
+  private provider: ethers.Provider;
   private crossDAppContract: Contract;
   private platformTokenContract: Contract;
   private signer?: ethers.Signer;
@@ -32,7 +31,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   constructor(
-    provider: ethers.providers.Provider,
+    provider: ethers.Provider,
     crossDAppContractAddress: string,
     platformTokenAddress: string,
     crossDAppABI: any[],
@@ -63,12 +62,12 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
   }
 
   // DAO Voting Integration
-  async getVotingPower(userAddress: string, dappAddress: string): Promise<BigNumber> {
+  async getVotingPower(userAddress: string, dappAddress: string): Promise<bigint> {
     try {
       await this.validateDAppCompatibility(dappAddress, TokenUtility.VOTING);
       
       const votingPower = await this.crossDAppContract.getVotingPower(userAddress, dappAddress);
-      return BigNumber.from(votingPower);
+      return BigInt(votingPower.toString());
     } catch (error) {
       throw new CrossDAppError(`Failed to get voting power: ${error.message}`, {
         code: 'VOTING_POWER_ERROR',
@@ -106,7 +105,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
   // NFT Minting Integration
   async mintWithPlatformTokens(
     nftContract: string,
-    tokenAmount: BigNumber,
+    tokenAmount: bigint,
     mintParams: MintParameters
   ): Promise<string> {
     if (!this.signer) {
@@ -137,7 +136,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
       }
 
       // Mint NFT
-      const mintData = ethers.utils.defaultAbiCoder.encode(
+      const mintData = ethers.AbiCoder.defaultAbiCoder().encode(
         ['address', 'string'],
         [mintParams.to, mintParams.tokenURI || '']
       );
@@ -159,7 +158,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
   }
 
   // Gaming Integration
-  async getGameCurrency(gameContract: string, userAddress: string): Promise<BigNumber> {
+  async getGameCurrency(gameContract: string, userAddress: string): Promise<bigint> {
     try {
       // This would typically call the game contract to get user's game token balance
       // For now, we'll return a placeholder implementation
@@ -170,7 +169,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
       );
       
       const balance = await gameContractInstance.balanceOf(userAddress);
-      return BigNumber.from(balance);
+      return BigInt(balance.toString());
     } catch (error) {
       throw new CrossDAppError(`Failed to get game currency: ${error.message}`, {
         code: 'GAME_CURRENCY_ERROR',
@@ -179,7 +178,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
     }
   }
 
-  async transferToGame(gameContract: string, amount: BigNumber): Promise<string> {
+  async transferToGame(gameContract: string, amount: bigint): Promise<string> {
     if (!this.signer) {
       throw new CrossDAppError('Signer required for game transfer', { code: 'NO_SIGNER' });
     }
@@ -224,7 +223,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
   async purchaseWithPlatformTokens(
     marketplaceContract: string,
     itemId: string,
-    amount: BigNumber
+    amount: bigint
   ): Promise<string> {
     if (!this.signer) {
       throw new CrossDAppError('Signer required for marketplace purchase', { code: 'NO_SIGNER' });
@@ -254,7 +253,7 @@ export class CrossDAppIntegrationService implements ICrossDAppIntegration {
         await approveTx.wait();
       }
 
-      const purchaseData = ethers.utils.defaultAbiCoder.encode(['uint256'], [itemId]);
+      const purchaseData = ethers.AbiCoder.defaultAbiCoder().encode(['uint256'], [itemId]);
       
       const tx = await this.crossDAppContract.purchaseWithPlatformTokens(
         marketplaceContract,

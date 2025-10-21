@@ -11,7 +11,7 @@ describe('Cross-Chain Validation Tests', function() {
   let platformToken: PlatformToken;
 
   const SUPPORTED_CHAINS = [1, 137, 42161, 56]; // Ethereum, Polygon, Arbitrum, BSC
-  const BRIDGE_FEE = ethers.utils.parseEther('0.01');
+  const BRIDGE_FEE = ethers.parseEther('0.01');
 
   before(async function() {
     [owner, ...users] = await ethers.getSigners();
@@ -21,7 +21,7 @@ describe('Cross-Chain Validation Tests', function() {
       'PlatformToken',
       'CrossChainToken',
       'CCT',
-      ethers.utils.parseEther('1000000')
+      ethers.parseEther('1000000')
     ) as PlatformToken;
 
     bridgeManager = await TestUtils.deployContract(
@@ -50,10 +50,10 @@ describe('Cross-Chain Validation Tests', function() {
   describe('Bridge Operation Validation', function() {
     it('Should validate bridge operations to all supported chains', async function() {
       const user = users[0];
-      const bridgeAmount = ethers.utils.parseEther('100');
+      const bridgeAmount = ethers.parseEther('100');
 
       // Give user tokens
-      await platformToken.transfer(user.address, ethers.utils.parseEther('1000'));
+      await platformToken.transfer(user.address, ethers.parseEther('1000'));
 
       for (const targetChain of SUPPORTED_CHAINS) {
         if (targetChain === 31337) continue; // Skip local hardhat chain
@@ -85,7 +85,7 @@ describe('Cross-Chain Validation Tests', function() {
 
     it('Should handle bridge completion and token minting', async function() {
       const user = users[1];
-      const bridgeAmount = ethers.utils.parseEther('50');
+      const bridgeAmount = ethers.parseEther('50');
       const sourceChain = 137; // Polygon
 
       // Simulate incoming bridge from another chain
@@ -109,7 +109,7 @@ describe('Cross-Chain Validation Tests', function() {
 
     it('Should prevent double-spending in bridge operations', async function() {
       const user = users[2];
-      const bridgeAmount = ethers.utils.parseEther('75');
+      const bridgeAmount = ethers.parseEther('75');
       const externalTxHash = ethers.utils.formatBytes32String('duplicate-tx');
 
       // Complete bridge first time
@@ -133,10 +133,10 @@ describe('Cross-Chain Validation Tests', function() {
 
     it('Should handle bridge failures and recovery', async function() {
       const user = users[3];
-      const bridgeAmount = ethers.utils.parseEther('25');
+      const bridgeAmount = ethers.parseEther('25');
 
       // Give user tokens
-      await platformToken.transfer(user.address, ethers.utils.parseEther('100'));
+      await platformToken.transfer(user.address, ethers.parseEther('100'));
       
       // Initiate bridge
       await platformToken.connect(user).approve(bridgeManager.address, bridgeAmount.add(BRIDGE_FEE));
@@ -242,9 +242,9 @@ describe('Cross-Chain Validation Tests', function() {
     it('Should validate reward distribution across chains', async function() {
       const users = [users[0], users[1], users[2]];
       const rewards = [
-        { user: users[0].address, amount: ethers.utils.parseEther('10'), chainId: 1 },
-        { user: users[1].address, amount: ethers.utils.parseEther('15'), chainId: 137 },
-        { user: users[2].address, amount: ethers.utils.parseEther('8'), chainId: 42161 }
+        { user: users[0].address, amount: ethers.parseEther('10'), chainId: 1 },
+        { user: users[1].address, amount: ethers.parseEther('15'), chainId: 137 },
+        { user: users[2].address, amount: ethers.parseEther('8'), chainId: 42161 }
       ];
 
       // Simulate cross-chain reward distribution
@@ -265,16 +265,16 @@ describe('Cross-Chain Validation Tests', function() {
       // Verify total rewards distributed
       const totalRewards = rewards.reduce(
         (sum, reward) => sum.add(reward.amount),
-        ethers.BigNumber.from(0)
+        BigInt(0)
       );
 
       const totalSupply = await platformToken.totalSupply();
-      expect(totalSupply).to.be.gte(ethers.utils.parseEther('1000000').add(totalRewards));
+      expect(totalSupply).to.be.gte(ethers.parseEther('1000000').add(totalRewards));
     });
 
     it('Should handle reward synchronization delays', async function() {
       const user = users[4];
-      const rewardAmount = ethers.utils.parseEther('20');
+      const rewardAmount = ethers.parseEther('20');
 
       // Simulate delayed reward from another chain
       const delayedRewardPromise = new Promise(resolve => {
@@ -310,7 +310,7 @@ describe('Cross-Chain Validation Tests', function() {
       await expect(
         bridgeManager.connect(attacker).completeBridge(
           attacker.address,
-          ethers.utils.parseEther('1000'),
+          ethers.parseEther('1000'),
           1,
           ethers.utils.formatBytes32String('fake-tx')
         )
@@ -324,13 +324,13 @@ describe('Cross-Chain Validation Tests', function() {
 
     it('Should validate bridge operation limits', async function() {
       const user = users[5];
-      const largeAmount = ethers.utils.parseEther('10000');
+      const largeAmount = ethers.parseEther('10000');
 
       // Give user tokens
       await platformToken.transfer(user.address, largeAmount.add(BRIDGE_FEE));
 
       // Set bridge limit
-      await bridgeManager.setMaxBridgeAmount(ethers.utils.parseEther('1000'));
+      await bridgeManager.setMaxBridgeAmount(ethers.parseEther('1000'));
 
       // Attempt to bridge amount exceeding limit
       await platformToken.connect(user).approve(bridgeManager.address, largeAmount.add(BRIDGE_FEE));
@@ -340,7 +340,7 @@ describe('Cross-Chain Validation Tests', function() {
       ).to.be.revertedWith('Amount exceeds bridge limit');
 
       // Verify smaller amount works
-      const validAmount = ethers.utils.parseEther('500');
+      const validAmount = ethers.parseEther('500');
       await expect(
         bridgeManager.connect(user).initiateBridge(validAmount, 137, user.address)
       ).to.not.be.reverted;
@@ -348,7 +348,7 @@ describe('Cross-Chain Validation Tests', function() {
 
     it('Should handle chain unavailability gracefully', async function() {
       const user = users[6];
-      const bridgeAmount = ethers.utils.parseEther('50');
+      const bridgeAmount = ethers.parseEther('50');
 
       // Disable a chain
       await bridgeManager.addSupportedChain(137, false);
@@ -374,7 +374,7 @@ describe('Cross-Chain Validation Tests', function() {
   describe('Performance Under Cross-Chain Load', function() {
     it('Should handle multiple concurrent bridge operations', async function() {
       const concurrentBridges = 5;
-      const bridgeAmount = ethers.utils.parseEther('10');
+      const bridgeAmount = ethers.parseEther('10');
       const startTime = Date.now();
 
       // Setup users with tokens
@@ -405,7 +405,7 @@ describe('Cross-Chain Validation Tests', function() {
     it('Should maintain performance during high-frequency operations', async function() {
       const operationCount = 10;
       const user = users[7];
-      const operationAmount = ethers.utils.parseEther('5');
+      const operationAmount = ethers.parseEther('5');
 
       // Give user sufficient tokens
       await platformToken.transfer(user.address, operationAmount.mul(operationCount).add(BRIDGE_FEE.mul(operationCount)));

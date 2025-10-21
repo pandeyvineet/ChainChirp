@@ -84,7 +84,7 @@ describe('Performance Benchmarks', () => {
         
         const endTime = performance.now();
         times.push(endTime - startTime);
-        gasUsages.push(receipt.gasUsed.toNumber());
+        gasUsages.push(receipt.gasUsed);
       }
       
       const benchmark = calculateBenchmark('POST_CREATION', times, gasUsages, PERFORMANCE_TARGETS.POST_CREATION);
@@ -115,7 +115,7 @@ describe('Performance Benchmarks', () => {
         
         const endTime = performance.now();
         times.push(endTime - startTime);
-        gasUsages.push(receipt.gasUsed.toNumber());
+        gasUsages.push(receipt.gasUsed);
       }
       
       const benchmark = calculateBenchmark('ENGAGEMENT', times, gasUsages, PERFORMANCE_TARGETS.ENGAGEMENT);
@@ -127,7 +127,7 @@ describe('Performance Benchmarks', () => {
     it('should benchmark token transfer performance', async () => {
       // Mint tokens to users
       for (let i = 0; i < 20; i++) {
-        await platformToken.mint(users[i].address, ethers.utils.parseEther('1000'));
+        await platformToken.mint(users[i].address, ethers.parseEther('1000'));
       }
       
       const iterations = 100;
@@ -142,13 +142,13 @@ describe('Performance Benchmarks', () => {
         
         const tx = await platformToken.connect(fromUser).transfer(
           toUser.address,
-          ethers.utils.parseEther('1')
+          ethers.parseEther('1')
         );
         const receipt = await tx.wait();
         
         const endTime = performance.now();
         times.push(endTime - startTime);
-        gasUsages.push(receipt.gasUsed.toNumber());
+        gasUsages.push(receipt.gasUsed);
       }
       
       const benchmark = calculateBenchmark('TOKEN_TRANSFER', times, gasUsages, PERFORMANCE_TARGETS.TOKEN_TRANSFER);
@@ -168,14 +168,14 @@ describe('Performance Benchmarks', () => {
         const tx = await contentNFT.mintContent(
           users[i % users.length].address,
           `ipfs://nft-benchmark-${i}`,
-          { licenseType: 0, duration: 30, price: ethers.utils.parseEther('10') },
+          { licenseType: 0, duration: 30, price: ethers.parseEther('10') },
           500
         );
         const receipt = await tx.wait();
         
         const endTime = performance.now();
         times.push(endTime - startTime);
-        gasUsages.push(receipt.gasUsed.toNumber());
+        gasUsages.push(receipt.gasUsed);
       }
       
       const benchmark = calculateBenchmark('NFT_MINTING', times, gasUsages, PERFORMANCE_TARGETS.NFT_MINTING);
@@ -188,17 +188,17 @@ describe('Performance Benchmarks', () => {
       // Setup staking pool
       await stakingManager.createStakePool(
         platformToken.address,
-        ethers.utils.parseEther('0.1'),
+        ethers.parseEther('0.1'),
         86400,
         false
       );
       
       // Mint and approve tokens
       for (let i = 0; i < 20; i++) {
-        await platformToken.mint(users[i].address, ethers.utils.parseEther('1000'));
+        await platformToken.mint(users[i].address, ethers.parseEther('1000'));
         await platformToken.connect(users[i]).approve(
           stakingManager.address,
-          ethers.utils.parseEther('1000')
+          ethers.parseEther('1000')
         );
       }
       
@@ -211,12 +211,12 @@ describe('Performance Benchmarks', () => {
         
         const startTime = performance.now();
         
-        const tx = await stakingManager.connect(user).stake(0, ethers.utils.parseEther('10'));
+        const tx = await stakingManager.connect(user).stake(0, ethers.parseEther('10'));
         const receipt = await tx.wait();
         
         const endTime = performance.now();
         times.push(endTime - startTime);
-        gasUsages.push(receipt.gasUsed.toNumber());
+        gasUsages.push(receipt.gasUsed);
       }
       
       const benchmark = calculateBenchmark('STAKING', times, gasUsages, PERFORMANCE_TARGETS.STAKING);

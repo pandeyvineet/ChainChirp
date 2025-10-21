@@ -75,8 +75,8 @@ describe('Privacy and Security Features', function () {
 
   describe('ZK Proof Manager', function () {
     it('Should submit and verify ZK proofs', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
       const proofType = 0; // IDENTITY_VERIFICATION
 
       const proofHash = await zkProofManager.connect(user1).submitZKProof(
@@ -97,8 +97,8 @@ describe('Privacy and Security Features', function () {
     });
 
     it('Should initiate private operations with verified proofs', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
       const proofType = 0;
 
       const proofHash = await zkProofManager.connect(user1).submitZKProof(
@@ -113,7 +113,7 @@ describe('Privacy and Security Features', function () {
       await zkProofManager.connect(owner).verifyZKProof(proofHashValue, proofData);
 
       const operationType = 0; // PRIVATE_TRANSFER
-      const dataHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('operation_data'));
+      const dataHash = ethers.keccak256(ethers.toUtf8Bytes('operation_data'));
 
       const operationId = await zkProofManager.connect(user1).initiatePrivateOperation(
         operationType,
@@ -143,8 +143,8 @@ describe('Privacy and Security Features', function () {
     });
 
     it('Should prevent unauthorized proof verification', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
       const proofType = 0;
 
       const proofHash = await zkProofManager.connect(user1).submitZKProof(
@@ -290,7 +290,7 @@ describe('Privacy and Security Features', function () {
 
     it('Should monitor transactions for risk assessment', async function () {
       const user = await user1.getAddress();
-      const amount = ethers.utils.parseEther('100');
+      const amount = ethers.parseEther('100');
       const transactionType = 'transfer';
 
       await riskManager.connect(owner).monitorTransaction(user, amount, transactionType);
@@ -432,7 +432,7 @@ describe('Privacy and Security Features', function () {
       // Generate encryption key first
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
 
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('sensitive data'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('sensitive data'));
       const dataType = 0; // PROFILE_DATA
       const isPublic = false;
 
@@ -451,8 +451,8 @@ describe('Privacy and Security Features', function () {
 
     it('Should send and manage secure messages', async function () {
       const recipient = await user2.getAddress();
-      const encryptedContent = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('secret message'));
-      const signature = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('signature'));
+      const encryptedContent = ethers.keccak256(ethers.toUtf8Bytes('secret message'));
+      const signature = ethers.keccak256(ethers.toUtf8Bytes('signature'));
 
       const messageId = await dataEncryption.connect(user1).sendSecureMessage(
         recipient,
@@ -489,7 +489,7 @@ describe('Privacy and Security Features', function () {
     it('Should manage data access permissions', async function () {
       // Generate key and encrypt data
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('private data'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('private data'));
       const dataId = await dataEncryption.connect(user1).encryptAndStoreData(data, 0, false, keyId);
 
       // Initially, user2 should not have access
@@ -511,7 +511,7 @@ describe('Privacy and Security Features', function () {
 
     it('Should prevent unauthorized key usage', async function () {
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('data'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('data'));
 
       // Try to use someone else's key
       await expect(
@@ -530,8 +530,8 @@ describe('Privacy and Security Features', function () {
 
     it('Should handle front-running attempts', async function () {
       // Simulate front-running by having attacker try to submit proof first
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
 
       // User1 submits proof
       const tx1 = await zkProofManager.connect(user1).submitZKProof(proofData, publicInputs, 0);

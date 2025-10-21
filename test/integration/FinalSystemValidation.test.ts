@@ -71,7 +71,7 @@ describe('Final System Validation', function() {
       'PlatformToken',
       'SocialToken',
       'SOCIAL',
-      ethers.utils.parseEther('10000000')
+      ethers.parseEther('10000000')
     ) as PlatformToken;
 
     const contentNFT = await TestUtils.deployContract(
@@ -107,7 +107,7 @@ describe('Final System Validation', function() {
     const governance = await TestUtils.deployContract(
       'Governance',
       platformToken.address,
-      ethers.constants.AddressZero,
+      ethers.ZeroAddress,
       'Social DAO'
     ) as Governance;
 
@@ -158,10 +158,10 @@ describe('Final System Validation', function() {
   }
 
   async function configureRewardRates(rewardDistributor: RewardDistributor) {
-    await rewardDistributor.setRewardRate(0, ethers.utils.parseEther('10')); // Post creation
-    await rewardDistributor.setRewardRate(1, ethers.utils.parseEther('1'));  // Like
-    await rewardDistributor.setRewardRate(2, ethers.utils.parseEther('2'));  // Share
-    await rewardDistributor.setRewardRate(3, ethers.utils.parseEther('5'));  // Comment
+    await rewardDistributor.setRewardRate(0, ethers.parseEther('10')); // Post creation
+    await rewardDistributor.setRewardRate(1, ethers.parseEther('1'));  // Like
+    await rewardDistributor.setRewardRate(2, ethers.parseEther('2'));  // Share
+    await rewardDistributor.setRewardRate(3, ethers.parseEther('5'));  // Comment
   }
 
   async function configureBridgeSettings(bridgeManager: BridgeManager) {
@@ -169,7 +169,7 @@ describe('Final System Validation', function() {
     for (const chainId of supportedChains) {
       await bridgeManager.addSupportedChain(chainId, true);
     }
-    await bridgeManager.setBridgeFee(ethers.utils.parseEther('0.01'));
+    await bridgeManager.setBridgeFee(ethers.parseEther('0.01'));
   }
 
   async function createInitialStakingPools(stakingManager: StakingManager, platformToken: PlatformToken) {
@@ -178,14 +178,14 @@ describe('Final System Validation', function() {
       platformToken.address,
       1000, // 10% APY
       86400 * 30, // 30 days lock
-      ethers.utils.parseEther('100') // Min stake
+      ethers.parseEther('100') // Min stake
     );
 
     await stakingManager.createPool(
       platformToken.address,
       1500, // 15% APY
       86400 * 90, // 90 days lock
-      ethers.utils.parseEther('1000') // Min stake
+      ethers.parseEther('1000') // Min stake
     );
   }
 
@@ -197,9 +197,9 @@ describe('Final System Validation', function() {
       console.log('👤 Testing complete user journey...');
 
       // 1. Initial token distribution (airdrop/faucet)
-      await contracts.platformToken.transfer(user.address, ethers.utils.parseEther('5000'));
+      await contracts.platformToken.transfer(user.address, ethers.parseEther('5000'));
       const initialBalance = await contracts.platformToken.balanceOf(user.address);
-      expect(initialBalance).to.equal(ethers.utils.parseEther('5000'));
+      expect(initialBalance).to.equal(ethers.parseEther('5000'));
 
       // 2. User creates multiple posts with different content types
       const posts = [];
@@ -214,12 +214,12 @@ describe('Final System Validation', function() {
         
         // Verify gas usage
         const receipt = await tx.wait();
-        expect(receipt.gasUsed.toNumber()).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.postCreation);
+        expect(receipt.gasUsed).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.postCreation);
       }
 
       // 3. User stakes tokens in multiple pools
-      const stakeAmount1 = ethers.utils.parseEther('1000');
-      const stakeAmount2 = ethers.utils.parseEther('2000');
+      const stakeAmount1 = ethers.parseEther('1000');
+      const stakeAmount2 = ethers.parseEther('2000');
 
       await contracts.platformToken.connect(user).approve(contracts.stakingManager.address, stakeAmount1.add(stakeAmount2));
       
@@ -235,7 +235,7 @@ describe('Final System Validation', function() {
       // 4. Other users engage with posts (likes, shares, comments)
       for (let i = 1; i <= 5; i++) {
         const engager = users[i];
-        await contracts.platformToken.transfer(engager.address, ethers.utils.parseEther('100'));
+        await contracts.platformToken.transfer(engager.address, ethers.parseEther('100'));
         
         // Engage with all posts
         for (let postId = 1; postId <= 3; postId++) {
@@ -251,7 +251,7 @@ describe('Final System Validation', function() {
       const nftBalance = await contracts.contentNFT.balanceOf(user.address);
       expect(nftBalance).to.equal(1);
 
-      const listingPrice = ethers.utils.parseEther('500');
+      const listingPrice = ethers.parseEther('500');
       await contracts.contentNFT.connect(user).approve(contracts.marketplace.address, 1);
       await contracts.marketplace.connect(user).createListing(
         1,
@@ -262,7 +262,7 @@ describe('Final System Validation', function() {
 
       // 6. Another user purchases the NFT
       const buyer = users[6];
-      await contracts.platformToken.transfer(buyer.address, ethers.utils.parseEther('1000'));
+      await contracts.platformToken.transfer(buyer.address, ethers.parseEther('1000'));
       await contracts.platformToken.connect(buyer).approve(contracts.marketplace.address, listingPrice);
       await contracts.marketplace.connect(buyer).purchaseListing(1);
 
@@ -271,11 +271,11 @@ describe('Final System Validation', function() {
       expect(newOwner).to.equal(buyer.address);
 
       // 7. User initiates cross-chain bridge operation
-      const bridgeAmount = ethers.utils.parseEther('100');
+      const bridgeAmount = ethers.parseEther('100');
       const remainingBalance = await contracts.platformToken.balanceOf(user.address);
       
-      if (remainingBalance.gte(bridgeAmount.add(ethers.utils.parseEther('0.01')))) {
-        await contracts.platformToken.connect(user).approve(contracts.bridgeManager.address, bridgeAmount.add(ethers.utils.parseEther('0.01')));
+      if (remainingBalance.gte(bridgeAmount.add(ethers.parseEther('0.01')))) {
+        await contracts.platformToken.connect(user).approve(contracts.bridgeManager.address, bridgeAmount.add(ethers.parseEther('0.01')));
         await contracts.bridgeManager.connect(user).initiateBridge(
           bridgeAmount,
           137, // Polygon
@@ -287,12 +287,12 @@ describe('Final System Validation', function() {
       const proposalTargets = [contracts.rewardDistributor.address];
       const proposalValues = [0];
       const proposalCalldatas = [
-        contracts.rewardDistributor.interface.encodeFunctionData('setRewardRate', [0, ethers.utils.parseEther('15')])
+        contracts.rewardDistributor.interface.encodeFunctionData('setRewardRate', [0, ethers.parseEther('15')])
       ];
       const proposalDescription = 'Increase post creation reward';
 
       const finalBalance = await contracts.platformToken.balanceOf(user.address);
-      if (finalBalance.gte(ethers.utils.parseEther('1000'))) {
+      if (finalBalance.gte(ethers.parseEther('1000'))) {
         await contracts.governance.connect(user).propose(
           proposalTargets,
           proposalValues,
@@ -314,17 +314,17 @@ describe('Final System Validation', function() {
       console.log('🌉 Testing cross-chain functionality...');
 
       const user = users[7];
-      await contracts.platformToken.transfer(user.address, ethers.utils.parseEther('1000'));
+      await contracts.platformToken.transfer(user.address, ethers.parseEther('1000'));
 
       const supportedChains = [1, 137, 42161, 56];
-      const bridgeAmount = ethers.utils.parseEther('50');
+      const bridgeAmount = ethers.parseEther('50');
 
       for (const chainId of supportedChains) {
         if (chainId === 31337) continue; // Skip local hardhat
 
         await contracts.platformToken.connect(user).approve(
           contracts.bridgeManager.address, 
-          bridgeAmount.add(ethers.utils.parseEther('0.01'))
+          bridgeAmount.add(ethers.parseEther('0.01'))
         );
 
         const tx = await contracts.bridgeManager.connect(user).initiateBridge(
@@ -334,7 +334,7 @@ describe('Final System Validation', function() {
         );
 
         const receipt = await tx.wait();
-        expect(receipt.gasUsed.toNumber()).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.bridging);
+        expect(receipt.gasUsed).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.bridging);
 
         // Verify bridge event
         const bridgeEvent = receipt.events?.find(e => e.event === 'BridgeInitiated');
@@ -347,12 +347,12 @@ describe('Final System Validation', function() {
 
     it('Should handle bridge failure recovery correctly', async function() {
       const user = users[8];
-      const bridgeAmount = ethers.utils.parseEther('25');
+      const bridgeAmount = ethers.parseEther('25');
 
-      await contracts.platformToken.transfer(user.address, ethers.utils.parseEther('100'));
+      await contracts.platformToken.transfer(user.address, ethers.parseEther('100'));
       await contracts.platformToken.connect(user).approve(
         contracts.bridgeManager.address,
-        bridgeAmount.add(ethers.utils.parseEther('0.01'))
+        bridgeAmount.add(ethers.parseEther('0.01'))
       );
 
       // Initiate bridge to invalid chain
@@ -383,7 +383,7 @@ describe('Final System Validation', function() {
       const engagers = users.slice(10, 15);
 
       // Setup creator with tokens
-      await contracts.platformToken.transfer(creator.address, ethers.utils.parseEther('1000'));
+      await contracts.platformToken.transfer(creator.address, ethers.parseEther('1000'));
 
       // Track initial balances
       const initialCreatorBalance = await contracts.platformToken.balanceOf(creator.address);
@@ -398,23 +398,23 @@ describe('Final System Validation', function() {
       // Verify post creation reward
       const balanceAfterPost = await contracts.platformToken.balanceOf(creator.address);
       const postReward = balanceAfterPost.sub(initialCreatorBalance);
-      expect(postReward).to.equal(ethers.utils.parseEther('10'));
+      expect(postReward).to.equal(ethers.parseEther('10'));
 
       // Multiple users engage
-      let expectedEngagementRewards = ethers.BigNumber.from(0);
+      let expectedEngagementRewards = BigInt(0);
       
       for (let i = 0; i < engagers.length; i++) {
         const engager = engagers[i];
-        await contracts.platformToken.transfer(engager.address, ethers.utils.parseEther('50'));
+        await contracts.platformToken.transfer(engager.address, ethers.parseEther('50'));
 
         // Like (1 token reward)
         await contracts.socialPlatform.connect(engager).likePost(1);
-        expectedEngagementRewards = expectedEngagementRewards.add(ethers.utils.parseEther('1'));
+        expectedEngagementRewards = expectedEngagementRewards.add(ethers.parseEther('1'));
 
         // Share (2 token reward)
         if (i % 2 === 0) {
           await contracts.socialPlatform.connect(engager).sharePost(1);
-          expectedEngagementRewards = expectedEngagementRewards.add(ethers.utils.parseEther('2'));
+          expectedEngagementRewards = expectedEngagementRewards.add(ethers.parseEther('2'));
         }
       }
 
@@ -425,14 +425,14 @@ describe('Final System Validation', function() {
       
       expect(totalRewards).to.equal(expectedTotal);
 
-      console.log(`✅ Reward distribution validated: ${ethers.utils.formatEther(totalRewards)} tokens distributed`);
+      console.log(`✅ Reward distribution validated: ${ethers.formatEther(totalRewards)} tokens distributed`);
     });
 
     it('Should handle staking rewards correctly over time', async function() {
       const staker = users[15];
-      const stakeAmount = ethers.utils.parseEther('1000');
+      const stakeAmount = ethers.parseEther('1000');
 
-      await contracts.platformToken.transfer(staker.address, ethers.utils.parseEther('2000'));
+      await contracts.platformToken.transfer(staker.address, ethers.parseEther('2000'));
       await contracts.platformToken.connect(staker).approve(contracts.stakingManager.address, stakeAmount);
 
       const initialBalance = await contracts.platformToken.balanceOf(staker.address);
@@ -455,7 +455,7 @@ describe('Final System Validation', function() {
 
       expect(rewards).to.be.closeTo(expectedRewards, tolerance);
 
-      console.log(`✅ Staking rewards validated: ${ethers.utils.formatEther(rewards)} tokens earned`);
+      console.log(`✅ Staking rewards validated: ${ethers.formatEther(rewards)} tokens earned`);
     });
   });
 
@@ -467,7 +467,7 @@ describe('Final System Validation', function() {
 
       // Test unauthorized token minting
       await expect(
-        contracts.platformToken.connect(attacker).mint(attacker.address, ethers.utils.parseEther('1000'))
+        contracts.platformToken.connect(attacker).mint(attacker.address, ethers.parseEther('1000'))
       ).to.be.revertedWith('AccessControl');
 
       // Test unauthorized NFT minting
@@ -480,7 +480,7 @@ describe('Final System Validation', function() {
         contracts.rewardDistributor.connect(attacker).distributeReward(
           attacker.address, 
           0, 
-          ethers.utils.parseEther('100')
+          ethers.parseEther('100')
         )
       ).to.be.revertedWith('AccessControl');
 
@@ -488,7 +488,7 @@ describe('Final System Validation', function() {
       await expect(
         contracts.bridgeManager.connect(attacker).completeBridge(
           attacker.address,
-          ethers.utils.parseEther('1000'),
+          ethers.parseEther('1000'),
           1,
           ethers.utils.formatBytes32String('fake')
         )
@@ -521,7 +521,7 @@ describe('Final System Validation', function() {
       console.log('⛽ Testing gas optimization...');
 
       const user = users[16];
-      await contracts.platformToken.transfer(user.address, ethers.utils.parseEther('1000'));
+      await contracts.platformToken.transfer(user.address, ethers.parseEther('1000'));
 
       // Test post creation gas
       const postTx = await contracts.socialPlatform.connect(user).createPost(
@@ -538,8 +538,8 @@ describe('Final System Validation', function() {
       expect(likeGas).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.engagement);
 
       // Test staking gas
-      await contracts.platformToken.connect(user).approve(contracts.stakingManager.address, ethers.utils.parseEther('100'));
-      const stakeTx = await contracts.stakingManager.connect(user).stake(0, ethers.utils.parseEther('100'));
+      await contracts.platformToken.connect(user).approve(contracts.stakingManager.address, ethers.parseEther('100'));
+      const stakeTx = await contracts.stakingManager.connect(user).stake(0, ethers.parseEther('100'));
       const stakeGas = await TestUtils.measureGasUsage(stakeTx);
       expect(stakeGas).to.be.lessThan(VALIDATION_METRICS.maxGasUsage.staking);
 
@@ -553,7 +553,7 @@ describe('Final System Validation', function() {
       // Setup users
       const testUsers = users.slice(0, concurrentOperations);
       for (const user of testUsers) {
-        await contracts.platformToken.transfer(user.address, ethers.utils.parseEther('100'));
+        await contracts.platformToken.transfer(user.address, ethers.parseEther('100'));
       }
 
       // Execute concurrent operations
@@ -580,7 +580,7 @@ describe('Final System Validation', function() {
 
       // Requirement 1.1: Content creation and NFT minting
       const creator = users[18];
-      await contracts.platformToken.transfer(creator.address, ethers.utils.parseEther('100'));
+      await contracts.platformToken.transfer(creator.address, ethers.parseEther('100'));
       
       await contracts.socialPlatform.connect(creator).createPost('Test content', 'ipfs://test', 0);
       await contracts.socialPlatform.connect(creator).mintNFTFromPost(1);
@@ -631,14 +631,14 @@ describe('Final System Validation', function() {
       console.log('🏥 Performing final system health check...');
 
       // Check all contracts are deployed and functional
-      expect(contracts.socialPlatform.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.platformToken.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.contentNFT.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.stakingManager.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.marketplace.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.rewardDistributor.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.bridgeManager.address).to.not.equal(ethers.constants.AddressZero);
-      expect(contracts.governance.address).to.not.equal(ethers.constants.AddressZero);
+      expect(contracts.socialPlatform.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.platformToken.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.contentNFT.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.stakingManager.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.marketplace.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.rewardDistributor.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.bridgeManager.address).to.not.equal(ethers.ZeroAddress);
+      expect(contracts.governance.address).to.not.equal(ethers.ZeroAddress);
 
       // Verify contract interactions work
       const totalSupply = await contracts.platformToken.totalSupply();
@@ -652,7 +652,7 @@ describe('Final System Validation', function() {
 
       console.log('✅ System health check passed');
       console.log(`📈 Total posts created: ${postCount}`);
-      console.log(`💰 Total token supply: ${ethers.utils.formatEther(totalSupply)}`);
+      console.log(`💰 Total token supply: ${ethers.formatEther(totalSupply)}`);
       console.log(`🏊 Active staking pools: ${poolCount}`);
     });
   });

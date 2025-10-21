@@ -1,0 +1,58 @@
+import { EventEmitter } from 'events';
+import { SystemHealthMetrics, ChainHealthMetrics, UserEngagementMetrics, PlatformUsageMetrics, ErrorMetrics, PerformanceMetrics } from '../types/monitoring';
+export declare class MetricsCollector extends EventEmitter {
+    private config;
+    private systemMetrics;
+    private chainMetrics;
+    private userMetrics;
+    private platformMetrics;
+    private errorMetrics;
+    private performanceMetrics;
+    private collectionInterval;
+    constructor(config: {
+        collectionIntervalMs: number;
+        maxMetricsHistory: number;
+        enableRealTimeCollection: boolean;
+    });
+    private startCollection;
+    collectSystemMetrics(): Promise<SystemHealthMetrics>;
+    collectChainMetrics(chainId: number): Promise<ChainHealthMetrics>;
+    recordUserEngagement(userId: string, engagement: Partial<UserEngagementMetrics>): void;
+    collectPlatformMetrics(): Promise<PlatformUsageMetrics>;
+    recordError(error: Omit<ErrorMetrics, 'errorId' | 'timestamp' | 'count'>): void;
+    recordPerformance(performance: Omit<PerformanceMetrics, 'timestamp'>): void;
+    getSystemMetrics(limit?: number): SystemHealthMetrics[];
+    getChainMetrics(chainId: number, limit?: number): ChainHealthMetrics[];
+    getUserMetrics(userId: string, limit?: number): UserEngagementMetrics[];
+    getPlatformMetrics(limit?: number): PlatformUsageMetrics[];
+    getErrorMetrics(limit?: number): ErrorMetrics[];
+    getPerformanceMetrics(limit?: number): PerformanceMetrics[];
+    private getCPUUsage;
+    private getMemoryUsage;
+    private getDiskUsage;
+    private getNetworkLatency;
+    private getActiveConnections;
+    private getErrorRate;
+    private getAverageResponseTime;
+    private getChainName;
+    private getBlockHeight;
+    private getGasPrice;
+    private checkChainHealth;
+    private getLastBlockTime;
+    private getRPCLatency;
+    private getTransactionCount;
+    private getFailedTransactionCount;
+    private getDailyActiveUsers;
+    private getMonthlyActiveUsers;
+    private getTotalPosts;
+    private getTotalEngagements;
+    private getTotalTokensDistributed;
+    private getTotalNFTsMinted;
+    private getTotalStaked;
+    private getBridgeVolume;
+    private getMarketplaceVolume;
+    private generateErrorId;
+    private trimMetricsHistory;
+    destroy(): void;
+}
+//# sourceMappingURL=MetricsCollector.d.ts.map

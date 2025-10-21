@@ -1,5 +1,4 @@
 import { ethers } from 'ethers';
-const { BigNumber } = ethers;
 
 export enum DAppCategory {
   DAO = 'dao',
@@ -47,7 +46,7 @@ export interface DAppInfo {
   description?: string;
   website?: string;
   documentation?: string;
-  totalVolume?: BigNumber;
+  totalVolume?: bigint;
   userCount?: number;
 }
 
@@ -58,10 +57,10 @@ export interface VotingProposal {
   description: string;
   startTime: Date;
   endTime: Date;
-  votesFor: BigNumber;
-  votesAgainst: BigNumber;
-  votesAbstain: BigNumber;
-  totalVotingPower: BigNumber;
+  votesFor: bigint;
+  votesAgainst: bigint;
+  votesAbstain: bigint;
+  totalVotingPower: bigint;
   status: 'active' | 'passed' | 'failed' | 'executed';
 }
 
@@ -69,7 +68,7 @@ export interface UserVote {
   proposalId: string;
   dappAddress: string;
   vote: VoteChoice;
-  votingPower: BigNumber;
+  votingPower: bigint;
   timestamp: Date;
   transactionHash: string;
 }
@@ -85,15 +84,15 @@ export interface NFTMintRequest {
 export interface NFTMintResult {
   tokenIds: string[];
   transactionHash: string;
-  totalCost: BigNumber;
+  totalCost: bigint;
   timestamp: Date;
 }
 
 export interface GameTokenTransfer {
   gameContract: string;
-  platformTokenAmount: BigNumber;
-  gameTokenAmount: BigNumber;
-  exchangeRate: BigNumber;
+  platformTokenAmount: bigint;
+  gameTokenAmount: bigint;
+  exchangeRate: bigint;
   transactionHash: string;
   timestamp: Date;
 }
@@ -101,7 +100,7 @@ export interface GameTokenTransfer {
 export interface MarketplacePurchase {
   marketplaceContract: string;
   itemId: string;
-  platformTokenAmount: BigNumber;
+  platformTokenAmount: bigint;
   discountApplied: number;
   transactionHash: string;
   timestamp: Date;
@@ -112,22 +111,22 @@ export interface CrossDAppTransaction {
   userAddress: string;
   dappAddress: string;
   utility: TokenUtility;
-  amount: BigNumber;
+  amount: bigint;
   transactionHash: string;
   blockNumber: number;
   timestamp: Date;
   status: 'pending' | 'confirmed' | 'failed';
-  gasUsed?: BigNumber;
-  gasPrice?: BigNumber;
+  gasUsed?: bigint;
+  gasPrice?: bigint;
   metadata?: Record<string, any>;
 }
 
 export interface DAppMetrics {
   dappAddress: string;
   totalTransactions: number;
-  totalVolume: BigNumber;
+  totalVolume: bigint;
   uniqueUsers: number;
-  averageTransactionSize: BigNumber;
+  averageTransactionSize: bigint;
   lastActivity: Date;
   utilizationByType: Record<TokenUtility, number>;
 }
@@ -135,7 +134,7 @@ export interface DAppMetrics {
 export interface EcosystemStats {
   totalDApps: number;
   activeDApps: number;
-  totalVolume: BigNumber;
+  totalVolume: bigint;
   totalTransactions: number;
   uniqueUsers: number;
   topDAppsByVolume: DAppMetrics[];
@@ -165,9 +164,9 @@ export interface IntegrationHealth {
 export interface TokenFlowAnalysis {
   fromDApp: string;
   toDApp: string;
-  totalFlow: BigNumber;
+  totalFlow: bigint;
   transactionCount: number;
-  averageAmount: BigNumber;
+  averageAmount: bigint;
   timeRange: {
     start: Date;
     end: Date;

@@ -52,7 +52,7 @@ describe('Security Penetration Testing', () => {
       const maliciousContract = await MaliciousContract.deploy(socialPlatform.address);
       
       // Setup scenario
-      await platformToken.mint(socialPlatform.address, ethers.utils.parseEther('1000'));
+      await platformToken.mint(socialPlatform.address, ethers.parseEther('1000'));
       
       // Attempt reentrancy attack
       await expect(
@@ -67,17 +67,17 @@ describe('Security Penetration Testing', () => {
       // Setup staking pool
       await stakingManager.createStakePool(
         platformToken.address,
-        ethers.utils.parseEther('0.1'),
+        ethers.parseEther('0.1'),
         86400,
         false
       );
       
       // Mint tokens to malicious contract
-      await platformToken.mint(maliciousStaker.address, ethers.utils.parseEther('1000'));
+      await platformToken.mint(maliciousStaker.address, ethers.parseEther('1000'));
       
       // Attempt reentrancy attack on unstaking
       await expect(
-        maliciousStaker.attemptReentrancyAttack(0, ethers.utils.parseEther('100'))
+        maliciousStaker.attemptReentrancyAttack(0, ethers.parseEther('100'))
       ).to.be.revertedWith('ReentrancyGuard: reentrant call');
     });
   });
@@ -85,7 +85,7 @@ describe('Security Penetration Testing', () => {
   describe('Access Control Attacks', () => {
     it('should prevent unauthorized minting', async () => {
       await expect(
-        platformToken.connect(attacker).mint(attacker.address, ethers.utils.parseEther('1000'))
+        platformToken.connect(attacker).mint(attacker.address, ethers.parseEther('1000'))
       ).to.be.revertedWith('AccessControl: account');
       
       await expect(
@@ -106,7 +106,7 @@ describe('Security Penetration Testing', () => {
       await expect(
         stakingManager.connect(attacker).createStakePool(
           platformToken.address,
-          ethers.utils.parseEther('1'),
+          ethers.parseEther('1'),
           86400,
           false
         )
@@ -125,7 +125,7 @@ describe('Security Penetration Testing', () => {
 
   describe('Integer Overflow/Underflow Attacks', () => {
     it('should prevent overflow in token operations', async () => {
-      const maxUint256 = ethers.constants.MaxUint256;
+      const maxUint256 = ethers.MaxUint256;
       
       // Mint maximum tokens to attacker
       await platformToken.mint(attacker.address, maxUint256);
@@ -140,14 +140,14 @@ describe('Security Penetration Testing', () => {
       // Setup staking pool
       await stakingManager.createStakePool(
         platformToken.address,
-        ethers.utils.parseEther('0.1'),
+        ethers.parseEther('0.1'),
         86400,
         false
       );
       
       // Attempt to unstake more than staked
       await expect(
-        stakingManager.connect(attacker).unstake(0, ethers.utils.parseEther('100'))
+        stakingManager.connect(attacker).unstake(0, ethers.parseEther('100'))
       ).to.be.revertedWith('Insufficient staked amount');
     });
   });
@@ -158,14 +158,14 @@ describe('Security Penetration Testing', () => {
       await contentNFT.mintContent(
         users[0].address,
         'ipfs://test',
-        { licenseType: 0, duration: 30, price: ethers.utils.parseEther('10') },
+        { licenseType: 0, duration: 30, price: ethers.parseEther('10') },
         500
       );
       
       await contentNFT.connect(users[0]).approve(contentMarketplace.address, 1);
       await contentMarketplace.connect(users[0]).listContent(
         1,
-        ethers.utils.parseEther('10'),
+        ethers.parseEther('10'),
         0,
         30,
         ethers.utils.formatBytes32String('terms')
@@ -176,11 +176,11 @@ describe('Security Penetration Testing', () => {
       
       // Both attacker and legitimate user try to purchase simultaneously
       const attackerTx = contentMarketplace.connect(attacker).purchaseLicense(listingId, {
-        value: ethers.utils.parseEther('10')
+        value: ethers.parseEther('10')
       });
       
       const legitimateTx = contentMarketplace.connect(users[1]).purchaseLicense(listingId, {
-        value: ethers.utils.parseEther('10')
+        value: ethers.parseEther('10')
       });
       
       // Only one should succeed
@@ -209,7 +209,7 @@ describe('Security Penetration Testing', () => {
 
   describe('Cross-Chain Bridge Security', () => {
     it('should prevent double-spending in bridge operations', async () => {
-      const amount = ethers.utils.parseEther('100');
+      const amount = ethers.parseEther('100');
       
       // Mint tokens to attacker
       await platformToken.mint(attacker.address, amount);
@@ -291,7 +291,7 @@ describe('Security Penetration Testing', () => {
       const tx = await socialPlatform.connect(users[0]).createPost('ipfs://after-spam', 0);
       const receipt = await tx.wait();
       
-      expect(receipt.gasUsed.toNumber()).to.be.lessThan(500000);
+      expect(receipt.gasUsed).to.be.lessThan(500000);
     });
 
     it('should prevent storage DoS through excessive data', async () => {
@@ -319,15 +319,15 @@ describe('Security Penetration Testing', () => {
       // Setup staking pool
       await stakingManager.createStakePool(
         platformToken.address,
-        ethers.utils.parseEther('0.1'),
+        ethers.parseEther('0.1'),
         86400,
         false
       );
       
       // Mint tokens and stake
-      await platformToken.mint(attacker.address, ethers.utils.parseEther('1000'));
-      await platformToken.connect(attacker).approve(stakingManager.address, ethers.utils.parseEther('1000'));
-      await stakingManager.connect(attacker).stake(0, ethers.utils.parseEther('1000'));
+      await platformToken.mint(attacker.address, ethers.parseEther('1000'));
+      await platformToken.connect(attacker).approve(stakingManager.address, ethers.parseEther('1000'));
+      await stakingManager.connect(attacker).stake(0, ethers.parseEther('1000'));
       
       // Attempt to manipulate time for reward calculation
       await expect(
@@ -336,7 +336,7 @@ describe('Security Penetration Testing', () => {
       
       // Verify rewards are calculated correctly
       const userStake = await stakingManager.getUserStakeInfo(attacker.address, 0);
-      expect(userStake.pendingRewards).to.be.lessThan(ethers.utils.parseEther('1')); // Reasonable reward amount
+      expect(userStake.pendingRewards).to.be.lessThan(ethers.parseEther('1')); // Reasonable reward amount
     });
   });
 
@@ -354,7 +354,7 @@ describe('Security Penetration Testing', () => {
       await contentNFT.mintContent(
         users[0].address,
         'ipfs://valid-hash',
-        { licenseType: 0, duration: 30, price: ethers.utils.parseEther('10') },
+        { licenseType: 0, duration: 30, price: ethers.parseEther('10') },
         500
       );
       

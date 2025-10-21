@@ -20,7 +20,14 @@ export const SUPPORTED_CHAINS = {
   SEPOLIA: sepolia.id,
 } as const;
 
-export const CONTRACT_ADDRESSES = {
+export const CONTRACT_ADDRESSES: Record<number, {
+  SOCIAL_PLATFORM: string;
+  PLATFORM_TOKEN: string;
+  CONTENT_NFT: string;
+  STAKING_MANAGER: string;
+  CONTENT_MARKETPLACE: string;
+  BRIDGE_MANAGER: string;
+}> = {
   [polygon.id]: {
     SOCIAL_PLATFORM: process.env.VITE_SOCIAL_PLATFORM_POLYGON || '',
     PLATFORM_TOKEN: process.env.VITE_PLATFORM_TOKEN_POLYGON || '',
@@ -37,4 +44,4 @@ export const CONTRACT_ADDRESSES = {
     CONTENT_MARKETPLACE: process.env.VITE_CONTENT_MARKETPLACE_MUMBAI || '',
     BRIDGE_MANAGER: process.env.VITE_BRIDGE_MANAGER_MUMBAI || '',
   },
-} as const;
+};

@@ -202,8 +202,8 @@ export const RewardAnalyticsDashboard: React.FC<RewardAnalyticsDashboardProps> =
           <RewardTransactionHistory
             transactions={transactions}
             loading={loading}
-            onLoadMore={loadMoreTransactions}
-            hasMore={hasMoreTransactions}
+            onLoadMore={() => {/* TODO: Implement load more */}}
+            hasMore={false}
             className="bg-white rounded-lg shadow"
           />
         )}

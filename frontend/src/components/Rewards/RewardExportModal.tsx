@@ -58,7 +58,7 @@ export const RewardExportModal: React.FC<RewardExportModalProps> = ({
   };
 
   return (
-    <Modal onClose={onClose} title="Export Reward Data">
+    <Modal isOpen={true} onClose={onClose} title="Export Reward Data">
       <div className="space-y-6">
         {/* Format Selection */}
         <div>

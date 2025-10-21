@@ -25,7 +25,7 @@ describe('System Integration Tests', function() {
   let bridgeManager: BridgeManager;
   let governance: Governance;
 
-  const INITIAL_TOKEN_SUPPLY = ethers.utils.parseEther('1000000');
+  const INITIAL_TOKEN_SUPPLY = ethers.parseEther('1000000');
   const STAKING_POOL_REWARD_RATE = 1000; // 10% APY
   const MARKETPLACE_FEE = 250; // 2.5%
 
@@ -87,7 +87,7 @@ describe('System Integration Tests', function() {
     governance = await TestUtils.deployContract(
       'Governance',
       platformToken.address,
-      ethers.constants.AddressZero, // No timelock for tests
+      ethers.ZeroAddress, // No timelock for tests
       'Social DAO'
     ) as Governance;
 
@@ -117,21 +117,21 @@ describe('System Integration Tests', function() {
     await rewardDistributor.grantRole(REWARD_DISTRIBUTOR_ROLE, stakingManager.address);
 
     // Configure reward rates
-    await rewardDistributor.setRewardRate(0, ethers.utils.parseEther('10')); // Post creation
-    await rewardDistributor.setRewardRate(1, ethers.utils.parseEther('1'));  // Like
-    await rewardDistributor.setRewardRate(2, ethers.utils.parseEther('2'));  // Share
-    await rewardDistributor.setRewardRate(3, ethers.utils.parseEther('5'));  // Comment
+    await rewardDistributor.setRewardRate(0, ethers.parseEther('10')); // Post creation
+    await rewardDistributor.setRewardRate(1, ethers.parseEther('1'));  // Like
+    await rewardDistributor.setRewardRate(2, ethers.parseEther('2'));  // Share
+    await rewardDistributor.setRewardRate(3, ethers.parseEther('5'));  // Comment
 
     // Create initial staking pool
     await stakingManager.createPool(
       platformToken.address,
       STAKING_POOL_REWARD_RATE,
       86400 * 30, // 30 days lock period
-      ethers.utils.parseEther('1000') // Min stake
+      ethers.parseEther('1000') // Min stake
     );
 
     // Fund reward distributor
-    await platformToken.transfer(rewardDistributor.address, ethers.utils.parseEther('100000'));
+    await platformToken.transfer(rewardDistributor.address, ethers.parseEther('100000'));
 
     console.log('System integration configured');
   }
@@ -142,10 +142,10 @@ describe('System Integration Tests', function() {
       const startTime = Date.now();
 
       // 1. User receives initial tokens (airdrop simulation)
-      await platformToken.transfer(user.address, ethers.utils.parseEther('1000'));
+      await platformToken.transfer(user.address, ethers.parseEther('1000'));
       
       const initialBalance = await platformToken.balanceOf(user.address);
-      expect(initialBalance).to.equal(ethers.utils.parseEther('1000'));
+      expect(initialBalance).to.equal(ethers.parseEther('1000'));
 
       // 2. User creates their first post
       const postContent = MockDataGenerator.generatePost();
@@ -156,7 +156,7 @@ describe('System Integration Tests', function() {
       );
       
       const createPostReceipt = await createPostTx.wait();
-      const gasUsed = createPostReceipt.gasUsed.toNumber();
+      const gasUsed = createPostReceipt.gasUsed;
       expect(gasUsed).to.be.lessThan(500000); // Gas efficiency check
 
       // Verify post creation reward
@@ -164,7 +164,7 @@ describe('System Integration Tests', function() {
       expect(balanceAfterPost).to.be.gt(initialBalance);
 
       // 3. User stakes tokens
-      const stakeAmount = ethers.utils.parseEther('500');
+      const stakeAmount = ethers.parseEther('500');
       await platformToken.connect(user).approve(stakingManager.address, stakeAmount);
       await stakingManager.connect(user).stake(0, stakeAmount);
 
@@ -175,7 +175,7 @@ describe('System Integration Tests', function() {
       const postId = 1;
       for (let i = 1; i <= 3; i++) {
         const engager = users[i];
-        await platformToken.transfer(engager.address, ethers.utils.parseEther('100'));
+        await platformToken.transfer(engager.address, ethers.parseEther('100'));
         
         // Like the post
         await socialPlatform.connect(engager).likePost(postId);
@@ -207,11 +207,11 @@ describe('System Integration Tests', function() {
       const buyer = users[1];
 
       // Setup: Creator has NFT, buyer has tokens
-      await platformToken.transfer(buyer.address, ethers.utils.parseEther('2000'));
+      await platformToken.transfer(buyer.address, ethers.parseEther('2000'));
 
       // Creator lists NFT on marketplace
       const tokenId = 1;
-      const listingPrice = ethers.utils.parseEther('100');
+      const listingPrice = ethers.parseEther('100');
       
       await contentNFT.connect(creator).approve(marketplace.address, tokenId);
       await marketplace.connect(creator).createListing(
@@ -237,7 +237,7 @@ describe('System Integration Tests', function() {
 
     it('Should handle cross-chain bridge operations', async function() {
       const user = users[0];
-      const bridgeAmount = ethers.utils.parseEther('100');
+      const bridgeAmount = ethers.parseEther('100');
 
       // User initiates bridge operation
       await platformToken.connect(user).approve(bridgeManager.address, bridgeAmount);
@@ -257,7 +257,7 @@ describe('System Integration Tests', function() {
 
       // Verify tokens are locked
       const userBalance = await platformToken.balanceOf(user.address);
-      expect(userBalance).to.be.lt(ethers.utils.parseEther('1000'));
+      expect(userBalance).to.be.lt(ethers.parseEther('1000'));
     });
 
     it('Should handle governance proposal and voting', async function() {
@@ -265,13 +265,13 @@ describe('System Integration Tests', function() {
       const voters = users.slice(1, 4);
 
       // Ensure proposer has enough tokens for proposal threshold
-      await platformToken.transfer(proposer.address, ethers.utils.parseEther('10000'));
+      await platformToken.transfer(proposer.address, ethers.parseEther('10000'));
 
       // Create governance proposal
       const targets = [rewardDistributor.address];
       const values = [0];
       const calldatas = [
-        rewardDistributor.interface.encodeFunctionData('setRewardRate', [0, ethers.utils.parseEther('20')])
+        rewardDistributor.interface.encodeFunctionData('setRewardRate', [0, ethers.parseEther('20')])
       ];
       const description = 'Increase post creation reward to 20 tokens';
 
@@ -290,7 +290,7 @@ describe('System Integration Tests', function() {
 
       // Voters cast votes
       for (const voter of voters) {
-        await platformToken.transfer(voter.address, ethers.utils.parseEther('1000'));
+        await platformToken.transfer(voter.address, ethers.parseEther('1000'));
         await governance.connect(voter).castVote(proposalId, 1); // Vote in favor
       }
 
@@ -298,11 +298,11 @@ describe('System Integration Tests', function() {
       await TestUtils.mineBlocks(50400); // ~1 week
 
       // Execute proposal
-      await governance.execute(targets, values, calldatas, ethers.utils.keccak256(ethers.utils.toUtf8Bytes(description)));
+      await governance.execute(targets, values, calldatas, ethers.keccak256(ethers.toUtf8Bytes(description)));
 
       // Verify proposal execution
       const newRewardRate = await rewardDistributor.rewardRates(0);
-      expect(newRewardRate).to.equal(ethers.utils.parseEther('20'));
+      expect(newRewardRate).to.equal(ethers.parseEther('20'));
     });
   });
 
@@ -332,7 +332,7 @@ describe('System Integration Tests', function() {
 
     it('Should handle bridge failure recovery', async function() {
       const user = users[0];
-      const bridgeAmount = ethers.utils.parseEther('50');
+      const bridgeAmount = ethers.parseEther('50');
 
       // Simulate bridge failure scenario
       await platformToken.connect(user).approve(bridgeManager.address, bridgeAmount);
@@ -365,10 +365,10 @@ describe('System Integration Tests', function() {
 
       // Create post (10 tokens reward)
       await socialPlatform.connect(user).createPost('Test post', 'ipfs://test', 0);
-      activities.push({ type: 'post', reward: ethers.utils.parseEther('20') }); // Updated rate from governance
+      activities.push({ type: 'post', reward: ethers.parseEther('20') }); // Updated rate from governance
 
       // Stake tokens for additional rewards
-      const stakeAmount = ethers.utils.parseEther('1000');
+      const stakeAmount = ethers.parseEther('1000');
       await platformToken.connect(user).approve(stakingManager.address, stakeAmount);
       await stakingManager.connect(user).stake(0, stakeAmount);
 
@@ -379,7 +379,7 @@ describe('System Integration Tests', function() {
       await stakingManager.connect(user).claimRewards(0);
 
       // Calculate expected total rewards
-      const expectedPostReward = ethers.utils.parseEther('20');
+      const expectedPostReward = ethers.parseEther('20');
       const finalBalance = await platformToken.balanceOf(user.address);
       
       // Should have initial balance + post reward + staking rewards - staked amount
@@ -421,7 +421,7 @@ describe('System Integration Tests', function() {
 
       // Test unauthorized minting
       await expect(
-        platformToken.connect(attacker).mint(attacker.address, ethers.utils.parseEther('1000'))
+        platformToken.connect(attacker).mint(attacker.address, ethers.parseEther('1000'))
       ).to.be.revertedWith('AccessControl');
 
       // Test unauthorized NFT minting
@@ -431,12 +431,12 @@ describe('System Integration Tests', function() {
 
       // Test unauthorized reward distribution
       await expect(
-        rewardDistributor.connect(attacker).distributeReward(attacker.address, 0, ethers.utils.parseEther('100'))
+        rewardDistributor.connect(attacker).distributeReward(attacker.address, 0, ethers.parseEther('100'))
       ).to.be.revertedWith('AccessControl');
 
       // Test unauthorized governance execution
       await expect(
-        governance.connect(attacker).execute([], [], [], ethers.utils.keccak256(ethers.utils.toUtf8Bytes('hack')))
+        governance.connect(attacker).execute([], [], [], ethers.keccak256(ethers.toUtf8Bytes('hack')))
       ).to.be.revertedWith('Governor: proposal not successful');
     });
 
@@ -473,8 +473,8 @@ describe('System Integration Tests', function() {
       expect(likeGas).to.be.lessThan(100000);
 
       // Test staking gas usage
-      await platformToken.connect(user).approve(stakingManager.address, ethers.utils.parseEther('100'));
-      const stakeTx = await stakingManager.connect(user).stake(0, ethers.utils.parseEther('100'));
+      await platformToken.connect(user).approve(stakingManager.address, ethers.parseEther('100'));
+      const stakeTx = await stakingManager.connect(user).stake(0, ethers.parseEther('100'));
       const stakeGas = await TestUtils.measureGasUsage(stakeTx);
       expect(stakeGas).to.be.lessThan(200000);
 

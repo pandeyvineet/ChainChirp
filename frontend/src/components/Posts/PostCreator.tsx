@@ -10,6 +10,7 @@ import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagm
 import { useIPFS } from '../../hooks/useIPFS';
 import { CONTRACT_ADDRESSES } from '../../config/wagmi';
 import { SocialPlatformABI } from '../../abis/SocialPlatform';
+import { PostType } from '../../types/content';
 
 const postSchema = z.object({
   content: z.string().min(1, 'Content is required').max(280, 'Content must be 280 characters or less'),
@@ -112,7 +113,7 @@ export const PostCreator: React.FC<PostCreatorProps> = ({ onPostCreated }) => {
         address: contractAddress as `0x${string}`,
         abi: SocialPlatformABI,
         functionName: 'createPost',
-        args: [contentHash, data.postType],
+        args: [contentHash, Object.keys(PostType).indexOf(data.postType)],
       });
 
     } catch (error) {

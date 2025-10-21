@@ -66,15 +66,15 @@ describe('Penetration Testing and Attack Simulations', function () {
 
   describe('Reentrancy Attack Tests', function () {
     it('Should prevent reentrancy in ZK proof submission', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
 
       // Try to call submitZKProof from malicious contract
       await expect(
         maliciousContract.connect(attacker).attemptReentrancy(
           zkProofManager.address,
           'submitZKProof',
-          ethers.utils.defaultAbiCoder.encode(
+          ethers.AbiCoder.defaultAbiCoder().encode(
             ['bytes', 'bytes32[]', 'uint8'],
             [proofData, publicInputs, 0]
           )
@@ -86,14 +86,14 @@ describe('Penetration Testing and Attack Simulations', function () {
       // Generate key first
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
       
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('test'));
       
       // Try reentrancy attack on encryptAndStoreData
       await expect(
         maliciousContract.connect(attacker).attemptReentrancy(
           dataEncryption.address,
           'encryptAndStoreData',
-          ethers.utils.defaultAbiCoder.encode(
+          ethers.AbiCoder.defaultAbiCoder().encode(
             ['bytes32', 'uint8', 'bool', 'bytes32'],
             [data, 0, false, keyId]
           )
@@ -110,7 +110,7 @@ describe('Penetration Testing and Attack Simulations', function () {
         maliciousContract.connect(attacker).attemptReentrancy(
           privacyManager.address,
           'requestDataDeletion',
-          ethers.utils.defaultAbiCoder.encode(
+          ethers.AbiCoder.defaultAbiCoder().encode(
             ['uint8[]', 'string'],
             [categories, reason]
           )
@@ -164,8 +164,8 @@ describe('Penetration Testing and Attack Simulations', function () {
 
   describe('Front-Running Attack Tests', function () {
     it('Should prevent front-running of ZK proof submissions', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('unique_test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('unique_test'))];
 
       // User1 submits proof
       const tx1 = zkProofManager.connect(user1).submitZKProof(proofData, publicInputs, 0);
@@ -202,7 +202,7 @@ describe('Penetration Testing and Attack Simulations', function () {
       // Fast forward time beyond expiration
       await time.increase(120); // 2 minutes
 
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('test'));
 
       // Try to use expired key
       await expect(
@@ -211,8 +211,8 @@ describe('Penetration Testing and Attack Simulations', function () {
     });
 
     it('Should prevent timestamp manipulation in proof verification', async function () {
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
 
       const proofHash = await zkProofManager.connect(user1).submitZKProof(proofData, publicInputs, 0);
       const tx = await proofHash.wait();
@@ -266,8 +266,8 @@ describe('Penetration Testing and Attack Simulations', function () {
 
       // Try to spam messages
       for (let i = 0; i < 30; i++) {
-        const content = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(`spam message ${i}`));
-        const signature = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(`sig ${i}`));
+        const content = ethers.keccak256(ethers.toUtf8Bytes(`spam message ${i}`));
+        const signature = ethers.keccak256(ethers.toUtf8Bytes(`sig ${i}`));
         
         messages.push(
           dataEncryption.connect(user1).sendSecureMessage(recipient, content, signature)
@@ -283,7 +283,7 @@ describe('Penetration Testing and Attack Simulations', function () {
   describe('Data Integrity Attack Tests', function () {
     it('Should prevent data tampering in encrypted storage', async function () {
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
-      const originalData = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('original data'));
+      const originalData = ethers.keccak256(ethers.toUtf8Bytes('original data'));
       
       const dataId = await dataEncryption.connect(user1).encryptAndStoreData(
         originalData,
@@ -302,15 +302,15 @@ describe('Penetration Testing and Attack Simulations', function () {
 
     it('Should prevent signature forgery in secure messages', async function () {
       const recipient = await user2.getAddress();
-      const content = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('important message'));
+      const content = ethers.keccak256(ethers.toUtf8Bytes('important message'));
       
       // Create valid signature
-      const messageHash = ethers.utils.keccak256(
+      const messageHash = ethers.keccak256(
         ethers.utils.solidityPack(['address', 'address', 'bytes32'], 
         [await user1.getAddress(), recipient, content])
       );
       const signature = await user1.signMessage(ethers.utils.arrayify(messageHash));
-      const signatureHash = ethers.utils.keccak256(signature);
+      const signatureHash = ethers.keccak256(signature);
 
       const messageId = await dataEncryption.connect(user1).sendSecureMessage(
         recipient,
@@ -337,7 +337,7 @@ describe('Penetration Testing and Attack Simulations', function () {
 
       // Encrypt private data
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
-      const privateData = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('private information'));
+      const privateData = ethers.keccak256(ethers.toUtf8Bytes('private information'));
       const dataId = await dataEncryption.connect(user1).encryptAndStoreData(
         privateData,
         0,
@@ -421,8 +421,8 @@ describe('Penetration Testing and Attack Simulations', function () {
   describe('Integration Attack Tests', function () {
     it('Should prevent cross-contract attack vectors', async function () {
       // Try to use malicious contract to interact with multiple security contracts
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('test'))];
 
       // Malicious contract tries to submit proof and immediately verify it
       await expect(
@@ -439,8 +439,8 @@ describe('Penetration Testing and Attack Simulations', function () {
       await riskManager.connect(owner).activateEmergency('Test emergency');
 
       // Try to perform operations during emergency
-      const proofData = ethers.utils.randomBytes(32);
-      const publicInputs = [ethers.utils.keccak256(ethers.utils.toUtf8Bytes('emergency_test'))];
+      const proofData = ethers.randomBytes(32);
+      const publicInputs = [ethers.keccak256(ethers.toUtf8Bytes('emergency_test'))];
 
       // Some operations should still work during emergency
       await zkProofManager.connect(user1).submitZKProof(proofData, publicInputs, 0);
@@ -454,18 +454,18 @@ describe('Penetration Testing and Attack Simulations', function () {
     it('Should recover from failed operations gracefully', async function () {
       // Try invalid operations that should fail gracefully
       await expect(
-        zkProofManager.getProofInfo(ethers.constants.HashZero)
+        zkProofManager.getProofInfo(ethers.ZeroHash)
       ).to.not.be.reverted; // Should return empty struct, not revert
 
       await expect(
-        dataEncryption.getEncryptionKeyInfo(ethers.constants.HashZero)
+        dataEncryption.getEncryptionKeyInfo(ethers.ZeroHash)
       ).to.not.be.reverted; // Should return empty struct, not revert
     });
 
     it('Should maintain state consistency after attacks', async function () {
       // Perform various operations
       const keyId = await dataEncryption.connect(user1).generateEncryptionKey(1, 0);
-      const data = ethers.utils.keccak256(ethers.utils.toUtf8Bytes('test'));
+      const data = ethers.keccak256(ethers.toUtf8Bytes('test'));
       const dataId = await dataEncryption.connect(user1).encryptAndStoreData(data, 0, false, keyId);
 
       // Try some attacks

@@ -102,12 +102,12 @@ describe("Bridge Integration Tests", function () {
             expect(operation.status).to.equal(1); // IN_PROGRESS
 
             // Step 3: Simulate CCIP message reception (would happen on destination chain)
-            const messageId = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("ccip_message"));
+            const messageId = ethers.keccak256(ethers.toUtf8Bytes("ccip_message"));
             const ccipMessage = {
                 messageId: messageId,
                 sourceChainSelector: sourceChainSelector,
-                sender: ethers.utils.defaultAbiCoder.encode(["address"], [bridgeManager.address]),
-                data: ethers.utils.defaultAbiCoder.encode(
+                sender: ethers.AbiCoder.defaultAbiCoder().encode(["address"], [bridgeManager.address]),
+                data: ethers.AbiCoder.defaultAbiCoder().encode(
                     ["bytes32", "address"], 
                     [operationId, user2.address]
                 ),
@@ -124,7 +124,7 @@ describe("Bridge Integration Tests", function () {
             const routerSigner = await ethers.getSigner(mockCCIPRouter.address);
             await owner.sendTransaction({
                 to: mockCCIPRouter.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             await ccipReceiver.connect(routerSigner).ccipReceive(ccipMessage);
@@ -142,10 +142,10 @@ describe("Bridge Integration Tests", function () {
         });
 
         it("Should handle bridge operation failure and retry", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 999; // Unsupported chain
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await platformToken.connect(user1).approve(bridgeManager.address, amount);
 
@@ -165,11 +165,11 @@ describe("Bridge Integration Tests", function () {
 
     describe("End-to-End Portal Bridge Flow", function () {
         it("Should complete full Portal bridge operation", async function () {
-            const amount = ethers.utils.parseEther("5");
+            const amount = ethers.parseEther("5");
             const destinationChainId = 101; // Solana
             const solanaAddress = "0x1234567890123456789012345678901234567890123456789012345678901234";
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["bytes32"], [solanaAddress]);
-            const bridgeFee = ethers.utils.parseEther("0.002");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["bytes32"], [solanaAddress]);
+            const bridgeFee = ethers.parseEther("0.002");
 
             // Step 1: User approves tokens
             await platformToken.connect(user1).approve(bridgeManager.address, amount);
@@ -193,7 +193,7 @@ describe("Bridge Integration Tests", function () {
             expect(operation.status).to.equal(1); // IN_PROGRESS
 
             // Step 3: Simulate completion by operator (would be done by bridge relayer)
-            const externalTxHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("portal_tx"));
+            const externalTxHash = ethers.keccak256(ethers.toUtf8Bytes("portal_tx"));
             await bridgeManager.connect(operator).completeBridge(operationId, externalTxHash);
 
             // Step 4: Verify completion
@@ -205,12 +205,12 @@ describe("Bridge Integration Tests", function () {
 
     describe("Cross-Chain State Synchronization", function () {
         it("Should track bridge operations across multiple chains", async function () {
-            const amount1 = ethers.utils.parseEther("10");
-            const amount2 = ethers.utils.parseEther("5");
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const amount1 = ethers.parseEther("10");
+            const amount2 = ethers.parseEther("5");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
-            await platformToken.connect(user1).approve(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.connect(user1).approve(bridgeManager.address, ethers.parseEther("100"));
 
             // Initiate multiple bridge operations
             const tx1 = await bridgeManager.connect(user1).initiateBridge(
@@ -227,8 +227,8 @@ describe("Bridge Integration Tests", function () {
                 amount2,
                 101, // Solana
                 1, // PORTAL_BRIDGE
-                ethers.utils.defaultAbiCoder.encode(["bytes32"], ["0x1234567890123456789012345678901234567890123456789012345678901234"]),
-                { value: ethers.utils.parseEther("0.002") }
+                ethers.AbiCoder.defaultAbiCoder().encode(["bytes32"], ["0x1234567890123456789012345678901234567890123456789012345678901234"]),
+                { value: ethers.parseEther("0.002") }
             );
 
             // Get operation IDs
@@ -263,10 +263,10 @@ describe("Bridge Integration Tests", function () {
 
     describe("Failure Recovery Mechanisms", function () {
         it("Should handle timeout scenarios", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await platformToken.connect(user1).approve(bridgeManager.address, amount);
 
@@ -295,17 +295,17 @@ describe("Bridge Integration Tests", function () {
 
             // Verify tokens were refunded
             const finalBalance = await platformToken.balanceOf(user1.address);
-            expect(finalBalance).to.equal(ethers.utils.parseEther("1000")); // Original balance
+            expect(finalBalance).to.equal(ethers.parseEther("1000")); // Original balance
         });
 
         it("Should handle emergency pause scenarios", async function () {
             // Pause CCIP bridge
             await bridgeManager.connect(owner).emergencyPause(0); // CHAINLINK_CCIP
 
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await platformToken.connect(user1).approve(bridgeManager.address, amount);
 
@@ -340,7 +340,7 @@ describe("Bridge Integration Tests", function () {
 
     describe("Fee Estimation and Optimization", function () {
         it("Should provide accurate fee estimates", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
 
             const estimatedFee = await bridgeManager.estimateBridgeFee(
@@ -350,11 +350,11 @@ describe("Bridge Integration Tests", function () {
                 0 // CHAINLINK_CCIP
             );
 
-            expect(estimatedFee).to.equal(ethers.utils.parseEther("0.001")); // Mock fee
+            expect(estimatedFee).to.equal(ethers.parseEther("0.001")); // Mock fee
         });
 
         it("Should handle fee estimation for different protocols", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
 
             // CCIP fee estimation
             const ccipFee = await bridgeManager.estimateBridgeFee(
@@ -372,8 +372,8 @@ describe("Bridge Integration Tests", function () {
                 1 // PORTAL_BRIDGE
             );
 
-            expect(ccipFee).to.equal(ethers.utils.parseEther("0.001"));
-            expect(portalFee).to.equal(ethers.utils.parseEther("0.002"));
+            expect(ccipFee).to.equal(ethers.parseEther("0.001"));
+            expect(portalFee).to.equal(ethers.parseEther("0.002"));
         });
     });
 });

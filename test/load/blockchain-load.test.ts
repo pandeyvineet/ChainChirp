@@ -132,7 +132,7 @@ describe('Blockchain Load Testing', () => {
       // Setup staking pool
       await stakingManager.createStakePool(
         platformToken.address,
-        ethers.utils.parseEther('0.1'), // 0.1 tokens per second
+        ethers.parseEther('0.1'), // 0.1 tokens per second
         86400, // 1 day lock period
         false // No NFT support
       );
@@ -141,7 +141,7 @@ describe('Blockchain Load Testing', () => {
       const mintPromises = [];
       for (let i = 0; i < CONCURRENT_USERS && i < users.length; i++) {
         mintPromises.push(
-          platformToken.mint(users[i].address, ethers.utils.parseEther('1000'))
+          platformToken.mint(users[i].address, ethers.parseEther('1000'))
         );
       }
       await Promise.all(mintPromises);
@@ -157,7 +157,7 @@ describe('Blockchain Load Testing', () => {
         stakingPromises.push(
           platformToken.connect(user).approve(
             stakingManager.address,
-            ethers.utils.parseEther('100')
+            ethers.parseEther('100')
           )
         );
       }
@@ -169,7 +169,7 @@ describe('Blockchain Load Testing', () => {
       for (let i = 0; i < CONCURRENT_USERS && i < users.length; i++) {
         const user = users[i];
         stakingPromises.push(
-          stakingManager.connect(user).stake(0, ethers.utils.parseEther('100'))
+          stakingManager.connect(user).stake(0, ethers.parseEther('100'))
         );
       }
       
@@ -202,14 +202,14 @@ describe('Blockchain Load Testing', () => {
           0
         );
         const receipt = await tx.wait();
-        gasUsage.postCreation.push(receipt.gasUsed.toNumber());
+        gasUsage.postCreation.push(receipt.gasUsed);
       }
       
       // Measure engagement gas
       for (let i = 0; i < 10; i++) {
         const tx = await socialPlatform.connect(users[i]).engageWithPost(1, 0);
         const receipt = await tx.wait();
-        gasUsage.engagement.push(receipt.gasUsed.toNumber());
+        gasUsage.engagement.push(receipt.gasUsed);
       }
       
       // Calculate averages
@@ -254,10 +254,10 @@ describe('Blockchain Load Testing', () => {
       
       console.log(`State Growth Test Results:`);
       console.log(`- Time after state growth: ${endTime - startTime}ms`);
-      console.log(`- Gas used after growth: ${receipt.gasUsed.toNumber()}`);
+      console.log(`- Gas used after growth: ${receipt.gasUsed}`);
       
       expect(endTime - startTime).to.be.lessThan(10000); // Under 10 seconds
-      expect(receipt.gasUsed.toNumber()).to.be.lessThan(600000); // Gas shouldn't increase dramatically
+      expect(receipt.gasUsed).to.be.lessThan(600000); // Gas shouldn't increase dramatically
     });
   });
 });

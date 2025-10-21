@@ -4,7 +4,7 @@ import { ethers } from "hardhat";
 describe("Minimal Bridge Test", function () {
     it("Should work with basic ethers functionality", async function () {
         const [owner] = await ethers.getSigners();
-        expect(owner.address).to.not.equal(ethers.constants.AddressZero);
+        expect(owner.address).to.not.equal(ethers.ZeroAddress);
         
         const balance = await owner.getBalance();
         expect(balance.gt(0)).to.be.true;

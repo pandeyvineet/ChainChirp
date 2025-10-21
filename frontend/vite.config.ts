@@ -22,6 +22,21 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    target: 'esnext',
+  },
+  esbuild: {
+    target: 'esnext',
+    supported: {
+      'import-assertions': true,
+    },
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      target: 'esnext',
+      supported: {
+        'import-assertions': true,
+      },
+    },
   },
   define: {
     global: 'globalThis',

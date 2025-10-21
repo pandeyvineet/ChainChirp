@@ -50,8 +50,6 @@ describe('OnboardingWizard', () => {
       }
     }
   ];
-    }
-  ];
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -271,67 +269,5 @@ describe('OnboardingWizard', () => {
     // Simulate validation data change (this would come from step components)
     // The test verifies the wizard can handle validation data updates
     expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
-  });
-});  befo
-reEach(() => {
-    jest.clearAllMocks();
-    
-    // Setup default mock implementations
-    mockOnboardingService.getProgress.mockResolvedValue(mockProgress);
-    mockOnboardingService.getOnboardingSteps.mockResolvedValue(mockSteps);
-    mockOnboardingService.getUserGuidance.mockResolvedValue({
-      userId: mockUserId,
-      currentContext: 'web3-basics',
-      suggestedActions: [],
-      adaptiveHints: [],
-      progressInsights: []
-    });
-    mockOnboardingService.completeStep.mockResolvedValue({
-      ...mockProgress,
-      completedSteps: ['web3-basics'],
-      completionPercentage: 12.5
-    });
-  });
-
-  it('renders onboarding wizard with progress bar', async () => {
-    render(
-      <OnboardingWizard 
-        userId={mockUserId}
-        onComplete={mockOnComplete}
-        onSkip={mockOnSkip}
-      />
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText('Welcome to Web3 Social')).toBeInTheDocument();
-      expect(screen.getByText('Web3 Basics')).toBeInTheDocument();
-    });
-  });
-
-  it('displays loading state initially', () => {
-    mockOnboardingService.getProgress.mockImplementation(() => new Promise(() => {}));
-    
-    render(
-      <OnboardingWizard 
-        userId={mockUserId}
-        onComplete={mockOnComplete}
-        onSkip={mockOnSkip}
-      />
-    );
-
-    expect(screen.getByText('Loading your onboarding journey...')).toBeInTheDocument();
-  });
-
-  it('handles basic rendering without errors', async () => {
-    render(
-      <OnboardingWizard 
-        userId={mockUserId}
-        onComplete={mockOnComplete}
-        onSkip={mockOnSkip}
-      />
-    );
-
-    // Just verify it renders without crashing
-    expect(screen.getByText('Welcome to Web3 Social')).toBeInTheDocument();
   });
 });

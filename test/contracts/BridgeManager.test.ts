@@ -21,8 +21,8 @@ describe("BridgeManager", function () {
     let user2: SignerWithAddress;
     let operator: SignerWithAddress;
 
-    const BRIDGE_OPERATOR_ROLE = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("BRIDGE_OPERATOR_ROLE"));
-    const EMERGENCY_ROLE = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("EMERGENCY_ROLE"));
+    const BRIDGE_OPERATOR_ROLE = ethers.keccak256(ethers.toUtf8Bytes("BRIDGE_OPERATOR_ROLE"));
+    const EMERGENCY_ROLE = ethers.keccak256(ethers.toUtf8Bytes("EMERGENCY_ROLE"));
 
     beforeEach(async function () {
         [owner, user1, user2, operator] = await ethers.getSigners();
@@ -61,8 +61,8 @@ describe("BridgeManager", function () {
         await bridgeManager.setChainSelector(137, 4051577828743386545n); // Polygon
 
         // Mint tokens for testing
-        await platformToken.mint(user1.address, ethers.utils.parseEther("1000"));
-        await platformToken.mint(user2.address, ethers.utils.parseEther("1000"));
+        await platformToken.mint(user1.address, ethers.parseEther("1000"));
+        await platformToken.mint(user2.address, ethers.parseEther("1000"));
     });
 
     describe("Deployment", function () {
@@ -86,14 +86,14 @@ describe("BridgeManager", function () {
     describe("Bridge Operations", function () {
         beforeEach(async function () {
             // Approve tokens for bridge operations
-            await platformToken.connect(user1).approve(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.connect(user1).approve(bridgeManager.address, ethers.parseEther("100"));
         });
 
         it("Should initiate CCIP bridge operation successfully", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137; // Polygon
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             const tx = await bridgeManager.connect(user1).initiateBridge(
                 platformToken.address,
@@ -119,11 +119,11 @@ describe("BridgeManager", function () {
         });
 
         it("Should initiate Portal bridge operation successfully", async function () {
-            const amount = ethers.utils.parseEther("5");
+            const amount = ethers.parseEther("5");
             const destinationChainId = 101; // Solana
             const solanaAddress = "0x1234567890123456789012345678901234567890123456789012345678901234";
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["bytes32"], [solanaAddress]);
-            const bridgeFee = ethers.utils.parseEther("0.002");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["bytes32"], [solanaAddress]);
+            const bridgeFee = ethers.parseEther("0.002");
 
             const tx = await bridgeManager.connect(user1).initiateBridge(
                 platformToken.address,
@@ -146,10 +146,10 @@ describe("BridgeManager", function () {
         });
 
         it("Should fail with insufficient bridge fee", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const insufficientFee = ethers.utils.parseEther("0.0001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const insufficientFee = ethers.parseEther("0.0001");
 
             await expect(
                 bridgeManager.connect(user1).initiateBridge(
@@ -164,10 +164,10 @@ describe("BridgeManager", function () {
         });
 
         it("Should fail with unsupported destination chain", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const unsupportedChainId = 999;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await expect(
                 bridgeManager.connect(user1).initiateBridge(
@@ -182,10 +182,10 @@ describe("BridgeManager", function () {
         });
 
         it("Should fail with amount out of range", async function () {
-            const tooSmallAmount = ethers.utils.parseEther("0.0001");
+            const tooSmallAmount = ethers.parseEther("0.0001");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await expect(
                 bridgeManager.connect(user1).initiateBridge(
@@ -204,12 +204,12 @@ describe("BridgeManager", function () {
         let operationId: string;
 
         beforeEach(async function () {
-            await platformToken.connect(user1).approve(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.connect(user1).approve(bridgeManager.address, ethers.parseEther("100"));
             
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             const tx = await bridgeManager.connect(user1).initiateBridge(
                 platformToken.address,
@@ -226,7 +226,7 @@ describe("BridgeManager", function () {
         });
 
         it("Should complete bridge operation successfully", async function () {
-            const externalTxHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("external_tx"));
+            const externalTxHash = ethers.keccak256(ethers.toUtf8Bytes("external_tx"));
 
             await bridgeManager.connect(operator).completeBridge(operationId, externalTxHash);
 
@@ -237,8 +237,8 @@ describe("BridgeManager", function () {
         });
 
         it("Should fail to complete non-existent operation", async function () {
-            const fakeOperationId = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("fake"));
-            const externalTxHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes("external_tx"));
+            const fakeOperationId = ethers.keccak256(ethers.toUtf8Bytes("fake"));
+            const externalTxHash = ethers.keccak256(ethers.toUtf8Bytes("external_tx"));
 
             await expect(
                 bridgeManager.connect(operator).completeBridge(fakeOperationId, externalTxHash)
@@ -254,7 +254,7 @@ describe("BridgeManager", function () {
             expect(operation.status).to.equal(4); // CANCELLED
 
             const finalBalance = await platformToken.balanceOf(user1.address);
-            expect(finalBalance.sub(initialBalance)).to.equal(ethers.utils.parseEther("10"));
+            expect(finalBalance.sub(initialBalance)).to.equal(ethers.parseEther("10"));
         });
 
         it("Should allow retry of failed operation", async function () {
@@ -262,13 +262,13 @@ describe("BridgeManager", function () {
             // This would normally be done by the bridge execution logic
             // For testing, we'll use a different approach
 
-            const amount = ethers.utils.parseEther("5");
+            const amount = ethers.parseEther("5");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             // Create a new operation that we can manipulate for testing
-            await platformToken.connect(user1).approve(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.connect(user1).approve(bridgeManager.address, ethers.parseEther("100"));
             
             const tx = await bridgeManager.connect(user1).initiateBridge(
                 platformToken.address,
@@ -295,9 +295,9 @@ describe("BridgeManager", function () {
         it("Should allow admin to update bridge config", async function () {
             const newProtocolAddress = user2.address;
             const supportedChains = [1, 137, 42161];
-            const minAmount = ethers.utils.parseEther("0.01");
-            const maxAmount = ethers.utils.parseEther("10000");
-            const fee = ethers.utils.parseEther("0.005");
+            const minAmount = ethers.parseEther("0.01");
+            const maxAmount = ethers.parseEther("10000");
+            const fee = ethers.parseEther("0.005");
 
             await bridgeManager.updateBridgeConfig(
                 0, // CHAINLINK_CCIP
@@ -347,7 +347,7 @@ describe("BridgeManager", function () {
 
     describe("Fee Estimation", function () {
         it("Should estimate bridge fees correctly", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
 
             const estimatedFee = await bridgeManager.estimateBridgeFee(
@@ -361,7 +361,7 @@ describe("BridgeManager", function () {
         });
 
         it("Should return default fee for unsupported chains", async function () {
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const unsupportedChainId = 999;
 
             const estimatedFee = await bridgeManager.estimateBridgeFee(
@@ -377,12 +377,12 @@ describe("BridgeManager", function () {
 
     describe("User Operations Tracking", function () {
         it("Should track user bridge operations", async function () {
-            await platformToken.connect(user1).approve(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.connect(user1).approve(bridgeManager.address, ethers.parseEther("100"));
             
-            const amount = ethers.utils.parseEther("10");
+            const amount = ethers.parseEther("10");
             const destinationChainId = 137;
-            const bridgeData = ethers.utils.defaultAbiCoder.encode(["address"], [user2.address]);
-            const bridgeFee = ethers.utils.parseEther("0.001");
+            const bridgeData = ethers.AbiCoder.defaultAbiCoder().encode(["address"], [user2.address]);
+            const bridgeFee = ethers.parseEther("0.001");
 
             await bridgeManager.connect(user1).initiateBridge(
                 platformToken.address,
@@ -408,14 +408,14 @@ describe("BridgeManager", function () {
             // Send some ETH to the contract
             await owner.sendTransaction({
                 to: bridgeManager.address,
-                value: ethers.utils.parseEther("1")
+                value: ethers.parseEther("1")
             });
 
             const initialBalance = await owner.getBalance();
             const contractBalance = await ethers.provider.getBalance(bridgeManager.address);
 
             await bridgeManager.connect(owner).emergencyWithdraw(
-                ethers.constants.AddressZero,
+                ethers.ZeroAddress,
                 contractBalance
             );
 
@@ -425,7 +425,7 @@ describe("BridgeManager", function () {
 
         it("Should allow emergency withdrawal of tokens", async function () {
             // Send some tokens to the contract
-            await platformToken.mint(bridgeManager.address, ethers.utils.parseEther("100"));
+            await platformToken.mint(bridgeManager.address, ethers.parseEther("100"));
 
             const initialBalance = await platformToken.balanceOf(owner.address);
             const contractBalance = await platformToken.balanceOf(bridgeManager.address);

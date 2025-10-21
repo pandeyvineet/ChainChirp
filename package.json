@@ -4,6 +4,8 @@
   "description": "A decentralized social media platform with Web3 features",
   "main": "index.js",
   "scripts": {
+    "setup": "node scripts/setup-dev-environment.js",
+    "fix": "node scripts/fix-dev-issues.js",
     "compile": "hardhat compile",
     "test": "hardhat test",
     "test:foundry": "forge test",
@@ -61,14 +63,17 @@
     "test:all": "npm run test:contracts && npm run test:unit && npm run test:integration && npm run test:e2e",
     "coverage:contracts": "hardhat coverage --testfiles 'test/contracts/**/*.ts'",
     "security:scan": "hardhat run test/security/vulnerability-scanner.ts",
-    "security:slither": "slither contracts/ --config-file slither.config.json",
+    "security:slither": "python -c \"import slither; print('Slither is installed')\" 2>/dev/null || echo 'Install Slither first: pip install slither-analyzer' && slither contracts/ --config-file slither.config.json",
     "load:test": "k6 run test/load/load-testing.ts",
     "benchmark": "hardhat test test/performance/benchmarks.test.ts",
     "report:generate": "node scripts/generate-test-report.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "ci:test": "npm run test:all && npm run security:scan && npm run benchmark",
-    "ci:coverage": "npm run coverage && npm run coverage:contracts"
+    "ci:coverage": "npm run coverage && npm run coverage:contracts",
+    "fix:dev": "node scripts/fix-dev-issues.js",
+    "dev:clean": "npm run clean && npm run fix:dev && npm start",
+    "dev:reset": "npm run fix:dev && npm run compile && npm start"
   },
   "keywords": [
     "blockchain",
@@ -115,8 +120,7 @@
     "eslint": "^8.53.0",
     "@typescript-eslint/eslint-plugin": "^6.12.0",
     "@typescript-eslint/parser": "^6.12.0",
-    "prettier": "^3.1.0",
-    "slither-analyzer": "^0.10.0"
+    "prettier": "^3.1.0"
   },
   "dependencies": {
     "@chainlink/contracts": "^0.8.0",

@@ -33,20 +33,20 @@ export const SearchBar: React.FC = () => {
     const mockResults: SearchResult[] = [
       {
         id: '1',
-        type: 'user',
+        type: 'user' as const,
         title: 'Alice Creator',
         subtitle: '0x1234...5678',
         avatar: 'https://via.placeholder.com/40',
       },
       {
         id: '2',
-        type: 'post',
+        type: 'post' as const,
         title: 'Amazing NFT artwork just dropped!',
         subtitle: '2 hours ago',
       },
       {
         id: '3',
-        type: 'hashtag',
+        type: 'hashtag' as const,
         title: '#defi',
         subtitle: '1.2k posts',
       },
